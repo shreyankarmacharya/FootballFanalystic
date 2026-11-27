@@ -50,7 +50,12 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
   - `live_forecast.py` reads the evidence mode, centring constants and one or two Q-tables from the card, and takes `model_version` from the card. `tests/test_live_rl.py` replays both the D14 and the D15 card at the GW11 deadline and reproduces each backtest exactly.
   - D14's card stays in `forecasts/models/` (archive provenance, replay test).
 - **Mac dry run** (2026-11-27T16:38:57Z, worktree): 1,137 rows (379 players × GW12–14), mean `b` −0.0049 and 10.8% of rows with `b ≠ 0`, against −0.155 and 79% for the live D14 issue.
-- **First issued forecast:** *pending the user's OK to merge and push.* Not landed within 1 h of a deadline: GW12 is 2026-11-27T18:30Z, GW13 is 2026-12-01T18:30Z.
+- **First issued forecast:**
+  - landed after the GW12 deadline (18:30Z), so GW12's canonical forecast stays the D14 one: `main` fast-forwarded to `78a56d7`, GitHub `pushed_at` 2026-11-27T18:36:41Z;
+  - issued by GitHub Actions run 46050847235 (workflow_dispatch) at **2026-11-27T18:38:20Z**, for GW13–15 (GW13 deadline 2026-12-01T18:30Z);
+  - 1,137 rows (379 players × GW13–15); mean `b` −0.0049, 10.8% of rows with `b ≠ 0`, 187 decisions at this deadline (α = 0 on 95.2% of them);
+  - committed as `2596a2f` at 18:38:27Z; GitHub `pushed_at` **2026-11-27T18:38:28Z**;
+  - a Mac dry run from the main checkout at 18:37:12Z gave the same row count, GWs and `p` / `p_base` / `b` summary statistics.
 - Reopen if: a lower-variance reward is tried (deferred), or GW12+ (untouched) says the switch was wrong. Any new version is scored only on 2026-27 GWs that `phase2c_2627_ledger.json` has not scored.
 
 ## D14 — Live forecast switched to RL on v2-long (2026-11-27; user requirement, supersedes D11's "b = 0")
