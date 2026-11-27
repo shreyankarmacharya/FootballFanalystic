@@ -14,8 +14,9 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 - Reopen if: the user approves RL for live use (then `model_version` changes to a `p2.*` RL version and `b` becomes the agent's offset).
 
 ## D10 — Project name: FootballFanalystic (2026-11-27)
-- The working name "Goalform" is retired. The project, site and GitHub repo are **FootballFanalystic**.
-- Renamed everywhere outside `data/` and `.venv/`: README, DATA_AUDIT, User-Agent strings, the Wikimedia contact env var (now `FOOTBALLFANALYSTIC_CONTACT`) and the launchd job (`com.footballfanalystic.fpl-snapshot`).
+- The project, the site and the GitHub repo (public) are all named **FootballFanalystic**. No other name is used anywhere.
+- GitHub Pages URL: `https://<username>.github.io/FootballFanalystic/`. Astro's `site`/`base` and README links must match it when the site is built.
+- Names in use: User-Agent strings `FootballFanalystic…`, the Wikimedia contact env var `FOOTBALLFANALYSTIC_CONTACT`, and the launchd jobs `com.footballfanalystic.fpl-snapshot` and `com.footballfanalystic.live-forecast`.
 
 ## D9 — RL belief-update agent, refined (2026-11-27; refines D7)
 - **Base model:** pooled LR (c) *without* permanent player effects (`p1.c_pooled_lr.feat-v1`; for live: D11).
