@@ -119,7 +119,7 @@ def cmd_map(a) -> None:
 
 
 def final_title(m: pd.DataFrame) -> pd.Series:
-    o = m["override_title"].fillna("").astype(str).str.strip()
+    o = m["override_title"].astype("string").fillna("").str.strip()
     return o.where(o != "", m["wiki_title"].fillna("").astype(str))
 
 
