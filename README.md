@@ -43,7 +43,7 @@ Raw downloads (`data/raw/fpl_archive/`, `data/raw/football_data/`) come from:
 - `forecasts/archive.csv` is append-only (`tests/test_archive.py` fails if a row committed at HEAD changed). Columns are documented in the `live_forecast.py` docstring and in DECISIONS D11.
 - `forecasts/runs.jsonl`: one provenance line per run (input hashes, gap-fill, refusals).
 - `forecasts/models/<model_version>.json`: the frozen live base model (coefficients), so every machine publishes the same numbers.
-- Scheduling: `.github/workflows/live-forecast.yml` (every 3 h; the commit is the independent timestamp), backup `scripts/launchd/com.footballfanalystic.live-forecast.plist`. `.github/workflows/fpl-api-probe.yml` checks the FPL API answers from Actions.
+- Scheduling: `.github/workflows/live-forecast.yml` (every 3 h; the commit is the independent timestamp), backup `scripts/launchd/com.footballfanalystic.live-forecast.plist` (runs `--backup`: appends only if GitHub's copy lacks the forecast; never commits). `.github/workflows/fpl-api-probe.yml` checks the FPL API answers from Actions.
 
 ```bash
 .venv/bin/python scripts/live_forecast.py --dry-run   # everything except the append

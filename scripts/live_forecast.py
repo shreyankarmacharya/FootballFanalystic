@@ -382,6 +382,19 @@ def read_archive() -> pd.DataFrame:
     return pd.read_csv(ARCHIVE)
 
 
+def read_remote_archive(log) -> pd.DataFrame | None:
+    """The archive as GitHub has it (origin/main), for the local backup job."""
+    import subprocess
+    try:
+        subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=ROOT, check=True, timeout=120)
+        r = subprocess.run(["git", "show", "origin/main:forecasts/archive.csv"], cwd=ROOT,
+                           capture_output=True, check=True, timeout=60)
+        return pd.read_csv(io.BytesIO(r.stdout))
+    except Exception as e:  # noqa: BLE001
+        log(f"backup: could not read origin/main archive ({e}); comparing with the local archive only")
+        return None
+
+
 def unchanged(new: pd.DataFrame, arch: pd.DataFrame, tol: float = 5e-6) -> bool:
     """True if the latest issue for this deadline + model has the same rows and the same p."""
     if arch.empty:
@@ -416,7 +429,7 @@ def fmt_ts(t) -> str:
     return pd.Timestamp(t).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def run(dry_run: bool = False, skip_refresh: bool = False, verify: bool = False) -> int:
+def run(dry_run: bool = False, skip_refresh: bool = False, verify: bool = False, backup: bool = False) -> int:
     now = utcnow()
     LOGS.mkdir(exist_ok=True)
     logf = (LOGS / "live_forecast.log").open("a")
@@ -461,7 +474,12 @@ def run(dry_run: bool = False, skip_refresh: bool = False, verify: bool = False)
         rec.update({"model_version": BASE_MODEL_VERSION, "rows": len(new),
                     "players": int(new["code"].nunique()), "gws": sorted(new["gw"].unique().tolist())})
         arch = read_archive()
-        if unchanged(new, arch):
+        remote = read_remote_archive(log) if backup else None
+        if remote is not None and unchanged(new, remote):
+            rec["appended"] = False
+            rec["reason"] = "GitHub Actions already issued identical forecasts for this deadline"
+            log("backup: origin/main already has this forecast; nothing appended")
+        elif unchanged(new, arch):
             rec["appended"] = False
             rec["reason"] = "identical to the latest forecast already issued for this deadline"
             log("archive: inputs unchanged since the last issue for this deadline; nothing appended")
@@ -484,7 +502,9 @@ def run(dry_run: bool = False, skip_refresh: bool = False, verify: bool = False)
         rec["error"] = f"{type(e).__name__}: {e}"
         log(f"ERROR: {rec['error']}")
         rc = 1
-    if not dry_run:
+    # Only runs that changed the archive or failed go to the committed provenance log;
+    # no-op runs are in logs/live_forecast.log only (keeps GitHub and local copies from diverging).
+    if not dry_run and (rec.get("appended") or "refused" in rec or "error" in rec):
         FORECASTS.mkdir(exist_ok=True)
         with RUNS.open("a") as f:
             f.write(json.dumps(rec, default=str) + "\n")
@@ -497,8 +517,10 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="do everything except append to the archive")
     ap.add_argument("--skip-refresh", action="store_true", help="don't re-download the vaastav/football-data files")
     ap.add_argument("--verify-model", action="store_true", help="refit the base model and check it matches its card")
+    ap.add_argument("--backup", action="store_true",
+                    help="local backup mode: skip if origin/main (GitHub Actions) already issued the same forecast")
     a = ap.parse_args()
-    return run(a.dry_run, a.skip_refresh, a.verify_model)
+    return run(a.dry_run, a.skip_refresh, a.verify_model, a.backup)
 
 
 if __name__ == "__main__":

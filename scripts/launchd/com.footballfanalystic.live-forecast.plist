@@ -7,10 +7,12 @@
   <array>
     <string>/Users/shreyankarmacharya/Documents/FootballFanalystic/.venv/bin/python</string>
     <string>/Users/shreyankarmacharya/Documents/FootballFanalystic/scripts/live_forecast.py</string>
+    <string>--backup</string>
   </array>
   <key>WorkingDirectory</key><string>/Users/shreyankarmacharya/Documents/FootballFanalystic</string>
-  <!-- Backup for the GitHub Actions job: every 3 h. It appends only when inputs changed,
-       and it never commits or pushes (the archive change shows up in `git status`). -->
+  <!-- Backup for the GitHub Actions job: every 3 h. It appends only when inputs changed AND
+       origin/main does not already have the same forecast (i.e. Actions missed it). It never
+       commits or pushes; a local append shows up in `git status` for a human to push. -->
   <key>StartInterval</key><integer>10800</integer>
   <key>RunAtLoad</key><false/>
   <key>StandardOutPath</key><string>/Users/shreyankarmacharya/Documents/FootballFanalystic/logs/live_forecast.launchd.log</string>
