@@ -4,6 +4,33 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 
 ---
 
+## D14 — Live forecast switched to RL on v2-long (2026-11-27; user requirement, supersedes D11's "b = 0")
+- **Decision (the user's, given in the Phase 2b brief before E4 ran):** RL must affect the published probabilities, so after E4 the live forecast switches to the best RL configuration **even if it underperforms**. It does underperform (E4): about +2 ×10⁻³ log loss vs the supervised v2_short at h=1. That is stated here plainly.
+- **`model_version` = `p2b.rl_frozen.v2_long.feat-v2.fit2526`:**
+  - `p_base` = v2-long (E3, k = 5), refit per horizon on every labelled row through 2025-26 (train + val + test, as in D11);
+  - `b` = the agent's offset, from the Phase 2b Q-table (W = 3, γ = 0.8, role state, seed 0), trained on all four seasons with out-of-fold `p_base`;
+  - **frozen**, not online, because frozen had the lower mean validation log loss on 2024-25 (0.33787 vs 0.33803, 5 seeds) at the chosen configuration.
+  - Card: `forecasts/models/p2b.rl_frozen.v2_long.feat-v2.fit2526.json` (coefficients, Q-table, bin edges, config), written by `run_phase2b.py live-card`. A rerun checks that a refit reproduces it.
+- **How a live run gets `b`:** the agent replays the 2026-27 season so far with the same environment code as the backtests, then makes one more decision at the next deadline. Decisions happen at each past GW deadline, with state from appearances with kickoff < deadline (asserted). `p = sigmoid(logit(p_base) + b)`; `b` applies to h = 1–3. `runs.jsonl` logs the number of decisions, the α shares at this deadline, mean `b` and the share of nonzero `b`.
+  - `tests/test_live_rl.py` checks that this live code, run at a past deadline with later rows deleted, reproduces the backtest exactly.
+- **Archive:** append-only and unchanged in format. Old `p1.*` rows stay as issued. The canonical forecast is still the latest issued before the deadline (D3), so for GW12 it is now the RL one.
+- GitHub Actions and the Mac backup run the same script and card, so they publish identical numbers. After the switch, the Mac's dry run reproduced the Actions forecast exactly ("inputs unchanged").
+- **First RL-issued forecast:**
+  - issued by GitHub Actions run 46015944482 at **2026-11-27T14:27:18Z**, before the GW12 deadline (18:30Z);
+  - 1,137 rows (379 players × GW12–14); mean `b` −0.155, 79% of rows with `b ≠ 0`, 187 decisions at this deadline;
+  - committed as `d4cb629` at 14:27:28Z; GitHub `pushed_at` **2026-11-27T14:27:29Z**.
+- **Known issue carried live:** the downward bias of the evidence signal (M3) lowers published probabilities by about 1 point on average.
+- Reopen if: the evidence signal is recentred (M3) or the user wants a different live model. Any change gets a new `model_version`, and its evaluation must use 2026-27 rows not yet scored (D12).
+
+## D13 — RL redesign on a long-run base (2026-11-27; amends D9)
+- **Base under the agent: `v2_long`** (E3), with long-run scoring rates only (last 38 appearances, shrunk with k = 5 pseudo-90s, chosen on 2024-25) plus team/opponent/home/position and playing time (start rate, expected minutes per appearance). It has no short scoring-form windows, so the agent is the only component reacting to recent form (fixes M1).
+- **State: the minutes-trend bucket is replaced by a role bucket**: shrunk start rate (last 10 squad rows), tertiles of the training environment, giving 0 = mostly sub, 1 = mixed, 2 = mostly starts. The state is now evidence count × surprise (vs the agent's own forecasts) × role × `b` bucket = 81 cells.
+- **Unchanged from D9:** evidence, the `b` update rule and clip, the α set, the Brier-improvement reward, the episodes, the timing guards, the per-deadline-batch Q step, 50 passes, ε schedule, 5 seeds, out-of-fold `p_base` in training.
+- **Tuned on 2024-25 only:** W ∈ {3, 5, 8}, γ ∈ {0.8, 0.9, 0.95}, fixed α ∈ {.05, .1, .2, .4}. Chosen: RL W = 3, γ = 0.8; fixed α = 0.05, W = 3. Frozen at 14:20:31Z in `reports/phase2b_config.json`.
+- **Code:** `rl.build_env(..., aux_col="start_rate")`. Phase 2's `run_phase2.py` still uses the default `mins_trend`, so E2 stays reproducible.
+- **Result (E4):** the double count is gone, but RL still does not beat v2_short or b = 0. M3 is the leading explanation.
+- Reopen if: M3 is fixed, or the state gets new information such as opponent or availability. Either needs fresh, unscored 2026-27 rows to judge.
+
 ## D12 — Reuse 2025-26 as the Phase 2b test season; retrain everything (user decision, 2026-11-27)
 - **Decision (the user's):** Phase 2b (base model v2 + redesigned RL, E3/E4) reuses 2025-26 as its test season, and every model is retrained from scratch. In the user's words: "This is a fun, learning, experimental project for me, not a scientific paper."
 - **Consequence, plainly:** the people designing Phase 2b have already seen 2025-26 results twice (Phase 1 at 12:31Z, Phase 2 at 13:21Z). The E2 finding that motivated the redesign (the offset hurts starters, helps subs) *came from* 2025-26. So the 2025-26 scores of Phase 2b may be optimistic: the design was nudged by that season. They are not a clean out-of-sample test.

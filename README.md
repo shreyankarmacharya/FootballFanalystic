@@ -42,7 +42,7 @@ Raw downloads (`data/raw/fpl_archive/`, `data/raw/football_data/`) come from:
 
 - `forecasts/archive.csv` is append-only (`tests/test_archive.py` fails if a row committed at HEAD changed). Columns are documented in the `live_forecast.py` docstring and in DECISIONS D11.
 - `forecasts/runs.jsonl`: one provenance line per run (input hashes, gap-fill, refusals).
-- `forecasts/models/<model_version>.json`: the frozen live base model (coefficients), so every machine publishes the same numbers.
+- `forecasts/models/<model_version>.json`: the frozen live model, so every machine publishes the same numbers. Since 2026-11-27 14:27Z (D14) that is `p2b.rl_frozen.v2_long.feat-v2.fit2526`: the v2-long base model's coefficients plus the RL agent's Q-table. Each run replays the agent over the season so far and publishes `p = sigmoid(logit(p_base) + b)`.
 - Scheduling: `.github/workflows/live-forecast.yml` (every 3 h; the commit is the independent timestamp), backup `scripts/launchd/com.footballfanalystic.live-forecast.plist` (runs `--backup`: appends only if GitHub's copy lacks the forecast; never commits). `.github/workflows/fpl-api-probe.yml` checks the FPL API answers from Actions.
 
 ```bash
@@ -55,6 +55,13 @@ Raw downloads (`data/raw/fpl_archive/`, `data/raw/football_data/`) come from:
 |---|---|
 | `scripts/rl.py` | Environment (decision timing, evidence, 81-cell state, reward) and tabular Q-learning |
 | `scripts/run_phase2.py` | `val` (tune on 2024-25, freeze `reports/phase2_config.json`) and the one-time `final-test --confirm-final` on 2025-26 |
+
+## Phase 2b (base model v2 + RL on a long-run base, E3/E4)
+| Script | Does |
+|---|---|
+| `scripts/run_phase2b.py` | `val` (tune on 2024-25, freeze `reports/phase2b_config.json`); `final-test --confirm-reuse-test D12` (2025-26, its 3rd and last use, logged in `reports/test_season_uses.json`); `check-2627 --through-gw N` (untouched 2026-27 rows, each scored once); `live-card` (freeze the live model, D14) |
+
+The mistakes made along the way, and what they taught, are in `docs/EXPERIMENTS.md` → "Mistakes and lessons".
 
 See `docs/DECISIONS.md`, `docs/DATA_AUDIT.md`, `docs/EXPERIMENTS.md`.
 

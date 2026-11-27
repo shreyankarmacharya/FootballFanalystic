@@ -17,6 +17,21 @@ Kept on purpose: the project is for learning, and the mistakes are part of the r
   3. The RL state uses the player's **role** (mostly starts / mixed / mostly sub) instead of the minutes trend, so the agent can learn different step sizes for starters and subs.
   4. **Lesson:** before stacking two learners, list what information each one sees. If both see the same inputs, the second one can only add noise or fix the first one's unrelated mistakes.
 
+### M2 — Read an after-the-match slice as a model error (E1/E2, found in E3, 2026-11-27)
+- **What happened.** E1 and E2 reported "substitutes are over-predicted (mean p ≈ 0.10 vs observed 0.055)" and treated it as a base-model flaw to fix with start-probability features. But the `starters` / `subs` slices use `started`: whether the player started *this* match. Nobody knows that at the deadline. Any honest forecaster that is unsure about the lineup will look too high on the players who turned out to be subs and too low on the ones who turned out to start, even if it is perfectly calibrated for what it can know.
+- **How it was found.** E3 added *ex-ante* role slices: the start-rate band known at the deadline (< ⅓ / middle / > ⅔). By those, every model is close to calibrated. For example, v2_short at h=1 predicts 0.083 vs 0.077 observed for "mostly sub" players on 2024-25, and 0.189 vs 0.190 for "mostly starts". The expected-minutes features barely moved the ex-post sub gap (0.097 → 0.095), because the gap was never mainly a model error.
+- **What changes.** Calibration claims are made on ex-ante slices. Ex-post `starters`/`subs` stay in the tables because they show *where* the loss comes from, but they are labelled "ex post". The E2 line "the offset helps subs" partly means "the offset pushed everyone down, and that happens to suit the ex-post subs" (see M3).
+- **Lesson:** slice by information that existed when the forecast was made. Slicing by an outcome-related variable can make a calibrated model look broken.
+
+### M3 — The RL evidence signal is biased downwards (D9 design, found in E4, 2026-11-27)
+- **What happened.** The evidence `e` compares `s = 0.5·y + 0.5·(1 − exp(−xG))` with `p_base` on the logit scale and clips it to ±1.5. On 2024-25 (validation data only, computed after the test look):
+  - `1 − exp(−xG)` averages 0.105, while players actually scored in 12.3% of appearances. 1 − exp(−xG) understates the chance of ≥1 goal, so `s` (0.114) sits below the scoring rate.
+  - The clip is lopsided: one goal in 3 appearances already gives `e` > 1.5 (clipped in 9.7% of W = 3 windows), while the most negative `e` is about −1.2 (clipped 0.1%).
+  - Together, mean `e` = −0.30 at W = 3 (median −0.68), and under the best fixed α the mean offset is `b` = −0.13.
+- **Consequence.** Every offset policy drags forecasts *down*. In E4 the RL forecasts' mean p is ≈ 1 point below the base model's on 2025-26 and 2026-27. That suits the ex-post subs and hurts the ex-post starters, which is exactly the E2 and E4 slice pattern. The live forecast inherits it: mean `b` = −0.155 at the first RL issue.
+- **What changes.** Nothing yet. The Phase 2b brief fixed the evidence and update rule as in D9, and D14 requires the RL to go live anyway. The bias is reported here and in D14. Candidate fix for a later phase: recentre the evidence (e.g. goals only, or subtract the training-set mean of `s − p_base`) and clip symmetrically. It would have to be judged on 2026-27 rows that have not been scored yet; 2025-26 is used up (D12).
+- **Lesson:** before an agent learns *how much* to trust a signal, check that the signal is unbiased under the null (here: when the base model is right, mean `e` should be ≈ 0). The synthetic null-world test (`tests/test_rl.py`) used `y` drawn from `p_base` and no xG, so it could not catch this.
+
 ---
 
 ## E1 — Pooling: none vs full vs partial, plus baselines (2026-11-27)
@@ -385,3 +400,219 @@ This fits E1's finding that (c) over-predicts subs. The offset partly corrects a
 3. **Online updating made things a bit worse** than frozen on both seasons (exploration and noisy updates).
 4. **Live recommendation:** keep `model_version = p1.c_pooled_lr.feat-v1.fit2526` with `b = 0`; do not switch to RL. The user decides.
    - The more useful next step is a base-model feature for start probability: the slice results show the offset is mostly patching starters vs subs.
+
+---
+
+## E3 — Base model v2: expected minutes and a long-run variant (2026-11-27)
+
+**Question.**
+- Does adding **expected minutes when playing** fix the starter/sub calibration problem from E1/E2?
+- Can a **long-run-only** base model (no short scoring-form windows) match the best supervised model? E4's RL agent sits on that model, so the agent is the only part reacting to recent form (M1).
+
+**model_version** (`p2b.<model>.feat-v2`; features `feat-v2` = `feat-v1` + the new columns; every `feat-v1` column is bit-identical to before for 2022-23 → 2025-26):
+- `p2b.a_base_rate.feat-v2`: base rate of the fit rows
+- `p2b.c_pooled_lr_v1.feat-v2`: Phase 1 model (c), 13 `feat-v1` features, refit here for paired comparisons
+- `p2b.v2_short.feat-v2`: (c) + `log_exp_mins` + `log_xg_match` (15 features)
+- `p2b.v2_long_b0.feat-v2`: long-run model, 13 features:
+  - `xg90_long` and `goals90_long`: last 38 appearances, shrunk with k pseudo-90s of the position prior
+  - `start_rate`, `log_exp_mins` (playing time)
+  - `log_xg_match_long`
+  - `team_att`, `team_att_sot`, `opp_def`, `opp_def_sot`, `home`, `is_fwd`, `log_apps`, `newcomer`
+  - **No** 10-app xG/90, 20-app goals/90, 10-row minutes or minutes trend.
+
+**New features** (`scripts/features.py`; all from rows with kickoff < deadline):
+- `exp_mins` = (minutes in the last 10 *appearances* + 3 × position prior) / (appearances + 3). Prior = mean minutes per appearance, 2016-17 → 2021-22. Plain words: "when he plays, how long does he usually play?". Unlike `mins_avg`, 0-minute squad rows do not count.
+- `log_xg_match` = log λ, where λ = xG/90 × exp_mins/90 × team-attack ratio × opponent-defence ratio. This is the player's expected xG in this match; P(goal) ≈ 1 − e^(−λ).
+  - **Caveat:** in a logistic regression, log λ is an exact sum of features that are already in the model (log xG/90, log exp_mins/90, `team_att`, `opp_def`). It can only change the fit through the L2 penalty. The real new information is `log_exp_mins`.
+- `xg90_long` / `goals90_long`: last 38 appearances. Raw sums are stored, so the model can re-shrink them with a tuned k.
+- **Leakage tests** (`tests/test_leakage.py`, now with a 2026-27 cutoff): the new columns are in the future-perturbation check at 6 deadlines and in the 300-row brute-force recomputation.
+
+**Data / split.** Fit = train (2022-23 GW16+, 2023-24); tune = validation 2024-25. Then:
+- refit on train+val → 2025-26, **used as test 3 times** (D12);
+- refit on train+val+test → 2026-27 GW1–11, **untouched**.
+
+MID/FWD with minutes > 0 only. One model per horizon.
+
+**Tuning (validation only).** v2_long's k, mean log loss over h=1..3:
+
+| k | 2.5 | **5** | 10 | 20 |
+|---|---|---|---|---|
+| log loss | 0.33514 | **0.33507** | 0.33527 | 0.33577 |
+
+k = 5 is chosen. That is lighter shrinkage than planned ("heavily shrunk"), but the 38-appearance window already makes the rate slow-moving. Nothing else is tuned.
+
+### Results: Δlog loss ×10⁻³, paired gameweek bootstrap 95% CI (B = 2000), all players
+
+| comparison | season | h=1 | h=2 | h=3 |
+|---|---|---|---|---|
+| v2_short − base rate | val 2024-25 | −38.20 [−44.74, −31.70] | −37.58 [−44.16, −30.64] | −36.83 [−43.76, −29.93] |
+| | 2025-26 (used as test 3 times) | −27.16 [−32.56, −21.32] | −24.58 [−29.67, −19.15] | −25.51 [−30.38, −19.97] |
+| | 2026-27 GW1–11 (untouched) | −29.39 [−36.67, −22.74] | −27.61 [−34.31, −21.52] | −26.88 [−34.56, −19.24] |
+| Phase 1 (c) v1 − v2_short | val | +0.11 [−0.25, +0.49] | +0.09 [−0.17, +0.33] | +0.13 [−0.19, +0.43] |
+| | 2025-26 (×3) | +0.20 [−0.13, +0.54] | +0.14 [−0.15, +0.43] | +0.16 [−0.23, +0.61] |
+| | 2026-27 (untouched) | +0.31 [−0.14, +0.75] | +0.39 [−0.05, +0.75] | +0.52 [−0.01, +0.99] |
+| v2_long − v2_short | val | −0.69 [−2.82, +1.56] | −0.97 [−3.09, +1.25] | −0.56 [−3.04, +2.08] |
+| | 2025-26 (×3) | +0.12 [−1.74, +2.07] | −1.00 [−2.83, +0.95] | −1.15 [−2.99, +0.67] |
+| | 2026-27 (untouched) | +1.00 [−3.69, +5.49] | −1.13 [−5.55, +3.27] | +0.10 [−5.20, +4.85] |
+
+n (h=1): 7,009 / 6,775 / 2,022.
+
+### Calibration by role, h=1: mean predicted p vs observed rate
+
+`subs (ex post)` = did not start *this* match; `role_*_exante` = start-rate band known at the deadline (see M2).
+
+| season | model | subs (ex post) | role: mostly sub | mixed | mostly starts |
+|---|---|---|---|---|---|
+| val | v2_short | 0.095 vs 0.055 | 0.083 vs 0.077 | 0.114 vs 0.098 | 0.189 vs 0.190 |
+| val | v2_long | 0.104 vs 0.055 | 0.087 vs 0.077 | 0.120 vs 0.098 | 0.197 vs 0.190 |
+| 2025-26 (×3) | v2_short | 0.089 vs 0.052 | 0.077 vs 0.075 | 0.108 vs 0.117 | 0.156 vs 0.155 |
+| 2025-26 (×3) | v2_long | 0.095 vs 0.052 | 0.077 vs 0.075 | 0.113 vs 0.117 | 0.158 vs 0.155 |
+| 2026-27 (untouched) | v2_short | 0.084 vs 0.043 | 0.075 vs 0.082 | 0.101 vs 0.103 | 0.159 vs 0.166 |
+| 2026-27 (untouched) | v2_long | 0.091 vs 0.043 | 0.076 vs 0.082 | 0.103 vs 0.103 | 0.161 vs 0.166 |
+
+Phase 1 (c) on val: subs (ex post) 0.097 vs 0.055. Reliability tables per ex-post role are in `reports/phase2b_val.md` and `reports/phase2b_test.md`.
+
+**Slices, v2_long − v2_short, h=1 (ex post).** v2_long is better on starters and worse on subs:
+- starters: val −3.86 [−6.87, −0.93], 2025-26 −1.91 [−4.66, +0.70], 2026-27 −1.31 [−7.69, +5.12]
+- subs: val +5.07 [+2.75, +7.52], 2025-26 +3.92 [+1.34, +6.74], 2026-27 +4.93 [+1.09, +8.20]
+
+By ex-ante role on val, v2_long wins on "mostly starts" (−7.11 [−10.83, −3.43]). That did **not** replicate on 2025-26 (+1.13 [−2.66, +5.23]).
+
+**Conclusions.**
+1. **Expected minutes add essentially nothing** beyond Phase 1's start rate and squad-row minutes. v2_short ≈ (c) on all three seasons; the differences are a few ×10⁻⁴ and every CI but one touches 0.
+2. **The "subs over-predicted" problem was mostly a slicing artefact (M2).** By ex-ante role, all models are within about 1 point of the observed rate, except "mixed" on val (+1.6 points). No base-model feature can close the ex-post gap without knowing the lineup.
+3. **The long-run model is as good as the short-form one** overall (CIs span 0 on all three seasons). It is slightly better for starters and worse for subs: recent form seems to matter more for fringe players.
+4. **Base for RL (D13): `v2_long`, k = 5.** Best supervised model for comparison (ii): `v2_short`.
+
+---
+
+## E4 — RL agent on the long-run base, with role in the state (2026-11-27; D13)
+
+**Question.** If the base model ignores recent scoring form, can the RL agent supply it?
+- **Headline:** does (v) RL frozen on v2_long beat (ii) v2_short? That is learned adaptation vs hand-picked form windows.
+- **Secondary:** (v) vs (iv) best fixed α, and (v) vs (iii) v2_long with b = 0.
+
+**Design.** As D9, except (D13):
+- `p_base` = v2_long (k = 5), out-of-fold in the training environment;
+- state = evidence count × surprise × **role** × `b` bucket. Role = tertiles of shrunk start rate in the training environment (edges 0.31 / 0.68 on train), giving 81 cells.
+
+Evidence, update rule, α set, Brier-improvement reward, per-player-season episodes, timing guards, per-deadline-batch Q step, 50 passes, ε 0.3 → 0.05 and 5 seeds are all unchanged.
+
+**model_version** (`p2b.<model>.feat-v2`):
+- `v2_long_fixed_a0.05_w3`
+- `v2_long_rl_frozen_s{0..4}`
+- `v2_long_rl_online_s{0..4}` (online ε = 0.05)
+- plus the E3 models as (i)–(iii)
+
+**Environments.**
+
+| run | training env | evaluation env |
+|---|---|---|
+| val | 11,200 decisions / 918 player-seasons | 2024-25: 7,173 / 434 |
+| 2025-26 (×3) | 18,373 / 1,352 (train+val) | 6,991 / 474 |
+| 2026-27 GW1–11 (untouched) | 25,364 / 1,826 (train+val+test) | 2,214 / 379 |
+
+In the 2026-27 run, the agent replays the whole season, and each row is scored once (`reports/phase2b_2627_ledger.json`).
+
+**Tests** (`.venv/bin/python -m pytest tests/ -q` → **23 passed**):
+- all earlier tests still pass;
+- `tests/test_live_rl.py`:
+  - the **live code**, run as if issuing at the 2026-27 GW11 deadline with every later row deleted, reproduces the backtest's p_base and b **exactly** (atol 1e-7, 187 rows);
+  - the live code refuses when handed rows from after the deadline;
+  - role-state future perturbation: states, actions and `b` before a cutoff are unchanged when later outcomes are scrambled.
+
+### Validation 2024-25 tuning (mean log loss over h=1..3; Δ vs v2_long b=0 ×10⁻³)
+
+Fixed α: every cell is worse than b = 0. The best is α = 0.05, W = 3, at **+0.94**. The full grid is in `reports/phase2b_val.md`.
+
+RL frozen, mean over 5 seeds (sd of seed log loss in brackets, ×10⁻³):
+
+| W \ γ | 0.8 | 0.9 | 0.95 |
+|---|---|---|---|
+| 3 | **+2.80** (0.79) | +3.36 (1.46) | +2.98 (1.58) |
+| 5 | +3.85 (0.98) | +3.30 (2.01) | +3.30 (0.85) |
+| 8 | +3.93 (1.44) | +3.54 (1.15) | +4.22 (0.80) |
+
+Frozen at 2026-11-27 14:20:31Z in `reports/phase2b_config.json`:
+- k = 5
+- fixed α = 0.05, W = 3
+- RL W = 3, γ = 0.8
+- **live mode = frozen**: at W = 3, γ = 0.8 the 5-seed mean validation log loss was 0.33787 frozen vs 0.33803 online
+- live seed = 0, fixed before any test look
+
+**Every RL and fixed-α configuration was worse than b = 0 on validation.**
+
+### Headline: Δlog loss ×10⁻³, all players
+
+RL rows: mean over 5 seeds (range of the seed point estimates; how many seeds' paired 95% CIs lie entirely above 0 / below 0). Positive = the first model is worse.
+
+| comparison | season | h=1 | h=2 | h=3 |
+|---|---|---|---|---|
+| **(v) RL frozen − (ii) v2_short** | val | +2.26 (+1.26…+3.28; 2/5 above, 0/5 below) | +1.85 (+0.58…+2.79; 1/5, 0/5) | +2.07 (+0.81…+3.17; 1/5, 0/5) |
+| | 2025-26 (used as test 3 times) | +2.48 (+1.68…+3.75; 3/5, 0/5) | +1.20 (+0.18…+2.59; 1/5, 0/5) | +0.60 (−0.67…+1.69; 0/5, 0/5) |
+| | 2026-27 GW1–11 (untouched) | +1.92 (+0.53…+3.81; 0/5, 0/5) | −1.07 (−2.20…+0.44; 0/5, 0/5) | +0.34 (−0.89…+1.20; 0/5, 0/5) |
+| (vi) RL online − (ii) v2_short | val | +2.22 (+1.41…+2.96; 2/5, 0/5) | +2.07 | +2.39 |
+| | 2025-26 (×3) | +3.28 (+1.94…+4.63; 3/5, 0/5) | +2.29 | +1.72 |
+| | 2026-27 (untouched) | +2.35 (+0.29…+4.71; 0/5, 0/5) | −0.58 | +0.69 |
+| (v) RL frozen − (iv) fixed α | val | +1.74 (+0.74…+2.75; 2/5, 0/5) | +1.87 | +1.97 |
+| | 2025-26 (×3) | +1.13 (+0.32…+2.40; 0/5, 0/5) | +0.92 | +0.68 |
+| | 2026-27 (untouched) | +1.07 (−0.32…+2.96; 1/5, 0/5) | +0.39 | +0.31 |
+| (v) RL frozen − (iii) v2_long b=0 | val | +2.95 (+1.94…+3.96; 4/5, 0/5) | +2.82 | +2.63 |
+| | 2025-26 (×3) | +2.36 (+1.55…+3.63; 4/5, 0/5) | +2.20 | +1.75 |
+| | 2026-27 (untouched) | +0.92 (−0.47…+2.81; 1/5, 0/5) | +0.07 | +0.23 |
+| (iv) fixed α − (iii) v2_long b=0 | val | +1.21 [−0.49, +2.92] | +0.94 [−0.75, +2.61] | +0.66 [−0.98, +2.35] |
+| | 2025-26 (×3) | +1.23 [−0.03, +2.48] | +1.27 [+0.01, +2.58] | +1.07 [−0.21, +2.30] |
+| | 2026-27 (untouched) | −0.15 [−2.29, +2.48] | −0.32 [−2.63, +2.25] | −0.08 [−2.61, +2.57] |
+
+- **Seed spread**, RL frozen vs v2_short (sd of the 5 seed estimates, ×10⁻³, h=1/2/3): val 0.79/0.86/0.84; 2025-26 0.88/1.02/1.13; 2026-27 1.21/1.04/0.84. Per-seed CIs are in the reports.
+- **Brier tells the same story.** On 2025-26, h=1, RL frozen − v2_short is a mean of +0.32 ×10⁻³.
+
+### Slices, h=1, RL frozen − (iii) v2_long b=0 (mean over seeds, ×10⁻³)
+
+| season | starters (ex post) | subs (ex post) | newcomers | role: mostly sub | mixed | mostly starts |
+|---|---|---|---|---|---|---|
+| val | +6.75 | −3.95 | +2.83 | +1.73 | +1.22 | +5.71 |
+| 2025-26 (×3) | +6.30 | −5.00 | +2.82 | +2.14 | +2.58 | +2.34 |
+| 2026-27 (untouched) | +4.10 | −4.48 | −1.16 | +4.00 | −2.21 | +1.43 |
+
+The ex-post pattern from E2 is back: the offset helps ex-post subs and hurts ex-post starters. By **ex-ante** role, it hurts in 8 of 9 cells. Mean forecast p at h=1 drops by about 1 point under RL; for example, 2025-26 has a seed mean of 0.105 vs v2_long's 0.116 and an observed rate of 0.116. This is M3, the downward-biased evidence.
+
+### Diagnostics
+
+**Action distribution** (share of decisions, frozen policy):
+- α = 0: 46–57% on 2025-26 and 33–48% on validation.
+- α = 0.4: 3–16% on 2025-26 and 3–13% on validation.
+- Online is similar. Tables are in the reports.
+
+**The policy depends on role.** On 2025-26, seed 0 chose α = 0 at 75% of "mostly starts" visits, 53% of "mixed" and 31% of "mostly sub". The visit-weighted mean greedy α (median over seeds) is 0.066 on both val and 2025-26.
+
+**Cell visits.**
+- Validation: 80 of 81 cells visited, 46 with ≥ 50 visits; the top 10 cells hold 34% of visits.
+- 2025-26: 72 visited, 49 with ≥ 50 visits.
+- Per-cell visits, greedy α (seed 0 and median of seeds) and Q-tables are in `reports/phase2b_policy_cells_{val,test}.csv` and `reports/phase2b_policy_{val,test}.json`.
+- Heatmaps: `reports/phase2b_policy_{val,test}.png`.
+
+**`b` trajectories for the provisional featured 20** (`reports/phase2b_b_traj_featured_test.{png,csv}`, 2025-26, frozen seed 0 and fixed α):
+- 18 of the 20 have decisions.
+- 3 never move.
+- `b` ranges from −1.03 to +0.56.
+- End-of-season examples: Isak −0.43, Garnacho −0.42, Saka +0.22, Haaland −0.01.
+- The list is still provisional; it freezes on/after Nov 30 (D6).
+
+**Test-season use (recorded).**
+- 2025-26: third use, under D12. `run_phase2b.py final-test --confirm-reuse-test D12`, started 14:20:52Z, finished 14:20:59Z.
+- It was logged in `reports/test_season_uses.json` before any label was read. The script now refuses a rerun, and refuses any 4th use without a new decision and a code change.
+- 2026-27 GW1–11: first and only scoring, `check-2627 --through-gw 11`, 14:21:50Z → 14:21:59Z.
+- The M3 diagnosis was done afterwards, on validation data only. Nothing was changed after seeing either result.
+
+**Conclusions.**
+1. **Headline: no.** RL frozen on the long-run base does **not** beat v2_short.
+   - It is worse at h=1 on all three seasons: +2.3 on val, +2.5 on 2025-26 (reused) and +1.9 on 2026-27 (untouched) ×10⁻³. Some seeds' CIs exclude 0 on val and 2025-26; none do on 2026-27.
+   - On untouched 2026-27 at h=2, the mean is slightly *better* (−1.07), but no seed is significant. That is the only place the result leans the other way, and it is within noise.
+2. **The redesign removed the double count (M1) but not the problem.** Fixed α on v2_long is still ≈ +1 worse than b = 0 on val and 2025-26, and ≈ 0 on 2026-27. Recent scoring form, measured this way, carries little signal beyond a long-run rate.
+3. **RL ≈ or slightly worse than the best fixed α.** On every season the mean is +1 to +2 ×10⁻³; on 2025-26 and 2026-27 the seed CIs mostly span 0.
+   - The agent learned a sensible-looking rule: move subs, leave starters. But it moves too often. One plausible reason, not tested here, is Q-learning's maximisation bias with very noisy rewards: action effects are ~10⁻³, while Brier reward noise is ~10⁻¹.
+4. **The offset's systematic downward drift (M3) is the clearest problem found.** It explains the ex-post slice pattern of both E2 and E4.
+5. **Online vs frozen:** online is slightly worse on 2025-26 and 2026-27, as in E2.
+6. **Live:** per D14 the RL goes live anyway (frozen, seed 0). The evidence above says it will probably be slightly *worse* than the supervised model, by about 0.002 log loss, and will publish slightly lower probabilities on average.
+
