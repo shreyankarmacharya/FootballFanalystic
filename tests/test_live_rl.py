@@ -9,6 +9,9 @@
 3. Role-state leakage: perturbing outcomes at/after a cutoff leaves every state, action
    and b decided before the cutoff unchanged, with the Phase 2b state (aux = start_rate).
 
+Phase 2c (D15): test 1 also runs for the Phase 2c card (centred evidence and/or double Q), against
+the Phase 2c check's predictions (`run_phase2c.py check-2627`), once that card exists.
+
 Needs data/processed/{features,preds_p2b_2627_gw1-11}.parquet (local; not run in Actions).
 """
 from __future__ import annotations
@@ -28,14 +31,69 @@ import live_forecast as L  # noqa: E402
 import rl  # noqa: E402
 
 PREDS = ROOT / "data" / "processed" / "preds_p2b_2627_gw1-11.parquet"
+P2B_VERSION = "p2b.rl_frozen.v2_long.feat-v2.fit2526"
 GW = 11
+
+
+def p2c_case():
+    """(card version, predictions file, model column of the live config in that file) for Phase 2c."""
+    cfg_path = ROOT / "reports" / "phase2c_config.json"
+    if not cfg_path.exists():
+        return None
+    cfg = json.loads(cfg_path.read_text())
+    if "selected" not in cfg:
+        return None
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import run_phase2c as C
+    s = cfg["selected"]
+    return (C.live_version(cfg), ROOT / "data" / "processed" / "preds_p2c_2627_gw1-11.parquet",
+            C.rname(s["arm"], s["W"], s["gamma"], s["mode"], s["seed"]))
+
+
+CASES = {"p2b": (P2B_VERSION, PREDS, "v2_long_rl_frozen_s0"), "p2c": p2c_case()}
+
+
+def load_case(name):
+    case = CASES[name]
+    if case is None:
+        pytest.skip(f"{name}: no selected config yet")
+    version, preds, col = case
+    if not (preds.exists() and L.rl_card_path(version).exists()):
+        pytest.skip(f"{name}: needs the 2026-27 check predictions and the live RL card {version}")
+    card = json.loads(L.rl_card_path(version).read_text())
+    if card["rl"]["mode"] != "frozen" and name == "p2b":
+        pytest.skip("test compares against frozen seed 0")
+    feats = pd.read_parquet(F.FEATURES_PATH)
+    pf, tf = F.load_inputs()
+    rows = feats[(feats["season"] == "2026-27") & (feats["round"] == GW)]
+    D = rows.loc[rows["horizon"] == 1, "deadline"].iloc[0]
+    live = rows[rows["deadline"] == D].copy()
+    return card, pf, tf, live, D, version, preds, col
+
+
+@pytest.mark.parametrize("name", ["p2b", "p2c"])
+def test_live_replay_matches_backtest_cards(name):
+    card, pf, tf, live, D, version, preds, col = load_case(name)
+    pf_t, tf_t = pf[pf["kickoff_time"] < D].copy(), tf[tf["kickoff_time"] < D].copy()
+    _, base = L.load_rl_card(pf_t, tf_t, print, version=version)
+    live["p_base"] = base[1].predict(live)
+    b, info = L.rl_offsets(card, base, live, pf_t, tf_t, print)
+    assert info["rl_decisions_now"] > 100
+    assert info["rl_evidence"] == card["rl"].get("evidence", "raw")
+    w = pd.read_parquet(preds).pivot_table(index=["code", "season", "fixture", "horizon"], columns="model", values="p").reset_index()
+    live["b_live"] = b
+    m = live.merge(w, on=["code", "season", "fixture", "horizon"], how="inner")
+    assert len(m) > 100
+    b_bt = rl.logit(m[col].to_numpy()) - rl.logit(m["v2_long_b0"].to_numpy())
+    assert np.allclose(m["p_base"], m["v2_long_b0"], atol=1e-9)
+    assert np.allclose(m["b_live"], b_bt, atol=1e-7)
 
 
 @pytest.fixture(scope="module")
 def setup():
-    if not (PREDS.exists() and L.rl_card_path().exists()):
+    if not (PREDS.exists() and L.rl_card_path(P2B_VERSION).exists()):
         pytest.skip("needs the 2026-27 check predictions and the live RL card")
-    card = json.loads(L.rl_card_path().read_text())
+    card = json.loads(L.rl_card_path(P2B_VERSION).read_text())
     if card["rl"]["mode"] != "frozen" or card["rl"]["seed"] != 0:
         pytest.skip("test compares against frozen seed 0")
     feats = pd.read_parquet(F.FEATURES_PATH)
@@ -49,7 +107,7 @@ def setup():
 def test_live_replay_matches_backtest(setup):
     card, pf, tf, live, D = setup
     pf_t, tf_t = pf[pf["kickoff_time"] < D].copy(), tf[tf["kickoff_time"] < D].copy()
-    _, base = L.load_rl_card(pf_t, tf_t, print)
+    _, base = L.load_rl_card(pf_t, tf_t, print, version=P2B_VERSION)
     live = live.copy()
     live["p_base"] = base[1].predict(live)
     b, info = L.rl_offsets(card, base, live, pf_t, tf_t, print)
@@ -67,7 +125,7 @@ def test_live_replay_matches_backtest(setup):
 
 def test_live_refuses_future_rows(setup):
     card, pf, tf, live, D = setup
-    _, base = L.load_rl_card(pf, tf, print)
+    _, base = L.load_rl_card(pf, tf, print, version=P2B_VERSION)
     live = live.copy()
     live["p_base"] = base[1].predict(live)
     with pytest.raises(L.Refuse):

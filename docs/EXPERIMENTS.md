@@ -29,8 +29,20 @@ Kept on purpose: the project is for learning, and the mistakes are part of the r
   - The clip is lopsided: one goal in 3 appearances already gives `e` > 1.5 (clipped in 9.7% of W = 3 windows), while the most negative `e` is about −1.2 (clipped 0.1%).
   - Together, mean `e` = −0.30 at W = 3 (median −0.68), and under the best fixed α the mean offset is `b` = −0.13.
 - **Consequence.** Every offset policy drags forecasts *down*. In E4 the RL forecasts' mean p is ≈ 1 point below the base model's on 2025-26 and 2026-27. That suits the ex-post subs and hurts the ex-post starters, which is exactly the E2 and E4 slice pattern. The live forecast inherits it: mean `b` = −0.155 at the first RL issue.
-- **What changes.** Nothing yet. The Phase 2b brief fixed the evidence and update rule as in D9, and D14 requires the RL to go live anyway. The bias is reported here and in D14. Candidate fix for a later phase: recentre the evidence (e.g. goals only, or subtract the training-set mean of `s − p_base`) and clip symmetrically. It would have to be judged on 2026-27 rows that have not been scored yet; 2025-26 is used up (D12).
+- **What changes (Phase 2c, E5, D15).**
+  - The evidence is **recentred**: `e_c = clip(clip(e_raw) − c[W, role])`, where `c` is fit in the training environment so that mean `e_c` = 0 there, per role (fixed point; the plain mean left −0.03 at W = 3).
+  - A new null-world test uses real xG with `y ~ Bernoulli(p_base)`. Fit on half the players and checked on the other half, the centred mean is +0.005 / +0.021 / +0.030 (W = 3/5/8), while the raw mean is −0.20 at W = 3 (the canary). That proves the test can now see M3.
+  - **Not fully fixed out of sample.** On validation 2024-25 the centred evidence still averages −0.08 / −0.10 / −0.12 (raw: −0.33 / −0.28 / −0.26), because the xG-vs-`p_base` gap shifts between seasons (see M4).
+  - Centring alone (arm B) helped only a little; double Q helped much more (E5).
 - **Lesson:** before an agent learns *how much* to trust a signal, check that the signal is unbiased under the null (here: when the base model is right, mean `e` should be ≈ 0). The synthetic null-world test (`tests/test_rl.py`) used `y` drawn from `p_base` and no xG, so it could not catch this.
+
+### M4 — Blamed E4's loss mostly on the biased evidence; the bigger cause was chasing noise (found in E5, 2026-11-27)
+- **What happened.** E4 and the Phase 2c brief named M3 (evidence biased low, so forecasts drift ~1 point down) as "the leading explanation" for the RL losing to b = 0. E5 separates the two candidate causes with separate arms:
+  - fixing only the bias (arm B, centred evidence) moved the best val config from +2.80 to +1.31 ×10⁻³ vs b = 0;
+  - fixing only maximisation bias (arm A, double Q) moved it to +0.13.
+- On 2024-25 the downward drift was not even harmful *on average*. v2_long over-predicts that season (mean p 0.135 vs observed 0.123), and E4's drift happened to bring mean p to 0.123. E4 still lost ≈ 3 ×10⁻³, so the damage came from *which* players it moved (noise in 3-match windows), not from the level shift. That is also why centred fixed α is worse than raw fixed α on val (+1.49 vs +0.94): removing the drift removed an accidental season-level correction.
+- **Second slip, in the brief's test design:** the null-world-with-xG test was specified as "constants fit on earlier seasons, |mean| < 0.05 on 2024-25". It failed (−0.054 / −0.059 / −0.065). Real xG carries that season's xG-vs-`p_base` gap even when `y` is synthetic, so no constant fit on earlier seasons can remove it. The test now asserts the strict check within seasons (independent players) and a weaker check across seasons (more than half the bias removed).
+- **Lesson:** when two fixes are proposed for one failure, run them as separate arms before deciding which diagnosis was right. A "mean is off" story is easy to believe because it is visible in one number; variance-driven losses are invisible in averages.
 
 ---
 
@@ -616,3 +628,149 @@ The ex-post pattern from E2 is back: the offset helps ex-post subs and hurts ex-
 5. **Online vs frozen:** online is slightly worse on 2025-26 and 2026-27, as in E2.
 6. **Live:** per D14 the RL goes live anyway (frozen, seed 0). The evidence above says it will probably be slightly *worse* than the supervised model, by about 0.002 log loss, and will publish slightly lower probabilities on average.
 
+
+---
+
+## E5 — Centred evidence + double Q-learning on v2-long (2026-11-27; D15)
+
+**Question.** E4's RL agent lost to b = 0 by ≈ 3 ×10⁻³ on validation. Two causes were diagnosed: the evidence is biased low (M3), and Q-learning's max over very noisy values makes "move" look better than "don't move" (maximisation bias). Does fixing each one help? The realistic goal, given that fixed α ≈ b = 0, is **"the agent learns to stop acting on noise"**, not "RL beats supervised".
+
+**Design (D15).** Arms on `v2_long` (k = 5):
+
+| arm | evidence | learner |
+|---|---|---|
+| e4 | raw | Q |
+| A | raw | double Q |
+| B | centred | Q |
+| C | centred | double Q |
+| fixed α | raw and centred | none |
+
+- Grid per RL arm: W ∈ {3, 5, 8} × γ ∈ {0.8, 0.9, 0.95} × 5 seeds. Everything else is as D13.
+- Centring constants: fixed point (mean `e_c` = 0 per role in the training env; see D15 for the deviation from the brief).
+- Selection and live-switch criteria were pre-registered at 16:33:13Z, before the validation run at 16:33:29Z.
+
+**model_version** (`p2c.<name>.feat-v2`): `{arm}_w{W}_g{γ}_{frozen|online}_s{seed}`, `fixed_{raw|centred}_a{α}_w{W}`, plus `v2_short`, `v2_long_b0`, `c_pooled_lr_v1` and `a_base_rate`. Live: `p2c.rl_frozen.v2_long.feat-v2.ev-centred.dq.fit2526`.
+
+**Data / labels.**
+- Validation: fit on train (2022-23 GW16+, 2023-24) and evaluate on 2024-25. 11,200 / 7,173 decisions. **2024-25 is also the tuning set, and the chosen config is the best of 3 new arms × 9 configs, so its numbers are optimistic.**
+- 2026-27 check: fit on 2022-23 GW16+ … 2025-26, then evaluate 2026-27. 25,364 / 2,214 decisions. Labelled **"2026-27 GW1–11, seen once"**: Phase 2b scored these rows once, and the M3 diagnosis that motivated this phase was made on validation only. Ledger `reports/phase2c_2627_ledger.json`; a rerun is refused. GW12+ is untouched.
+- **2025-26 is not scored.**
+- Runtimes (M1 8 GB): `val` 124 s (180 RL runs + fixed grid + evaluation, B = 2000), `check-2627` 33 s, `live-card` 7 s, `live_forecast.py --dry-run --verify-model` 19 s.
+
+**Tests** (`.venv/bin/python -m pytest tests/ -q` → **36 passed**; the 23 earlier tests are unchanged):
+- `tests/test_rl_phase2c.py` (11 new):
+  - **Null world with real xG** (real appearances and xG, v2_long `p_base`, `y ~ Bernoulli(p_base)`). Fit on even player codes, checked on odd: centred mean +0.005 / +0.021 / +0.030 at W = 3/5/8 (|·| < 0.05 ✓). **Canary:** raw −0.199 at W = 3 (< −0.1 ✓).
+    - Across seasons (fit 2022-24, check 2024-25): raw −0.255 / −0.197 / −0.163 → centred −0.054 / −0.059 / −0.065. The first version asserted |·| < 0.05 here and failed; it now asserts that more than half the bias is removed (M4).
+  - **Double Q, synthetic null world:** α = 0 on **100%** of decisions (Q-learning: 97.1%); reward 0.0 vs −10.5 for fixed α = 0.05.
+  - **Double Q, regime-switching world:** α = 0.4 is modal in high-surprise states (76.6%; Q-learning 62.9%) at **94.7%** of the best fixed α's reward (Q-learning 104%). Double Q is more conservative, as expected.
+  - Frozen double Q acts on QA + QB, and ties go to α = 0.
+  - **Defaults reproduce E4:** the seed-0 Q-table at W3 γ0.8 equals `reports/phase2b_policy_val.json`.
+- `tests/test_live_rl.py`: the live code replays the D15 card at the GW11 deadline and reproduces the 2026-27 check's frozen seed-0 `b` exactly (atol 1e-7). The D14 card's test still passes.
+- **E4 reproduced inside `val`:** Q-tables (8 dp), every frozen/online prediction (bit-equal to `preds_p2b_val.parquet`) and the whole 5-dp grid in `reports/phase2b_val.md`. `val` refuses to select if any of these differ.
+
+### Evidence diagnostics (b = 0; full table in `reports/phase2c_val.md`, `phase2c_evidence_val.csv`)
+
+| W | training raw | training centred | val raw (clip −/+) | val centred (clip −/+) |
+|---|---|---|---|---|
+| 3 | −0.245 | 0.000 | **−0.334** (0.2% / 9.2%) | −0.084 (0% / 11.4%) |
+| 5 | −0.173 | 0.000 | −0.278 (0.0% / 5.6%) | −0.101 (0% / 7.0%) |
+| 8 | −0.130 | 0.000 | −0.258 (0% / 2.4%) | −0.125 (0% / 2.7%) |
+
+- Centring constants (W = 3, train env): mostly sub −0.518, mixed −0.203, mostly starts −0.170. The bias is largest for subs.
+- On validation the centred evidence is still low, at −0.08 to −0.12. This is the season shift seen in the null-world test.
+
+### Validation tuning: best (W, γ) per arm, 5-seed mean log loss over h=1..3 (Δ vs v2_long b=0 ×10⁻³)
+
+| arm | best W, γ | frozen | online | α = 0 share (frozen) | mean b (frozen) |
+|---|---|---|---|---|---|
+| e4 (raw, Q) | 3, 0.8 | 0.33787 (+2.80) | 0.33803 (+2.96) | 41% | −0.194 |
+| A (raw, double Q) | 8, 0.9 | 0.33520 (+0.13) | 0.33621 (+1.14) | 91% | −0.024 |
+| B (centred, Q) | 3, 0.8 | 0.33638 (+1.31) | 0.33691 (+1.84) | 36% | −0.142 |
+| **C (centred, double Q)** | **8, 0.95** | **0.33509 (+0.02)** | 0.33611 (+1.04) | **98%** | **−0.003** |
+| fixed α raw | α 0.05, W 3 | 0.33600 (+0.94) | | | −0.136 |
+| fixed α centred | α 0.05, W 3 | 0.33656 (+1.49) | | | −0.029 |
+
+- **Every** A and C cell (18) beats every e4 cell; for example, the worst C cell is 0.33665 against the best e4 cell's 0.33787.
+- Seed sd at the chosen config is 0.04 ×10⁻³, against 0.79 for e4.
+- Full grid: `reports/phase2c_val_grid.csv`.
+
+**Selection and criteria (pre-registered):** arm C, W = 8, γ = 0.95, frozen.
+1. 0.33509 < 0.337865 ✓
+2. mean b −0.0029 ✓
+3. mean p (h=1) 0.13511 vs 0.13535 ✓
+
+**All met.**
+
+### Headline: Δlog loss ×10⁻³, all players (mean over 5 seeds; seed range; seeds whose paired 95% CI is below / above 0)
+
+| comparison | season | h=1 | h=2 | h=3 |
+|---|---|---|---|---|
+| **C chosen − current live (E4 seed 0)** | val (tuning set) | −2.64 (−2.67…−2.55; 5/5 below) | −3.09 (5/5 below) | −2.69 (5/5 below) |
+| | 2026-27 GW1–11, seen once | **+0.64** (+0.44…+0.84; 0/5, 0/5) | **+1.32** (0/5, 0/5) | **+1.23** (0/5, 0/5) |
+| C chosen − (iii) v2_long b=0 | val | +0.03 (+0.00…+0.12; 0/5, 0/5) | +0.03 | +0.02 |
+| | 2026-27, seen once | +0.16 (−0.03…+0.37; 0/5, 0/5) | +0.25 (0/5, 1/5 above) | +0.24 (0/5, 1/5 above) |
+| C chosen − (ii) v2_short | val | −0.65 (0/5, 0/5) | −0.94 | −0.55 |
+| | 2026-27, seen once | +1.17 (0/5, 0/5) | −0.89 | +0.34 |
+| C chosen − best fixed α (centred) | val | −1.58 (4/5 below) | −1.49 (4/5 below) | −1.34 |
+| | 2026-27, seen once | +0.59 (0/5, 0/5) | +0.75 | +0.52 |
+
+Each arm's frozen best minus v2_long b=0, h=1 (seed mean):
+
+| arm | val | 2026-27 GW1–11, seen once |
+|---|---|---|
+| e4 | +2.95 | +0.92 |
+| A | +0.19 | +0.34 |
+| B | +1.11 | +0.39 |
+| C | +0.03 | +0.16 |
+| fixed centred | +1.61 [+0.06, +3.07] | −0.42 [−2.51, +2.03] |
+| fixed raw | +1.21 | −0.15 |
+
+- **Why C looks worse than the live model on 2026-27 but better than the e4 arm:** the live model is E4's **seed 0**, and on 2026-27 that seed happened to be E4's best (≈ −0.47 vs b = 0 at h=1; the E4 seed mean was +0.92, range −0.47…+2.81). Against the e4 *seed mean*, C is ≈ −0.8 better at h=1. Against the actual live seed it is +0.6 worse. No seed's CI excludes 0 either way.
+- **Seed spread** (sd of seed point estimates, vs b=0, h=1): C 0.05 (val) / 0.17 (2026-27); e4 0.79 / 1.21. Double Q mostly removed the seed lottery.
+
+### Slices, h=1, frozen, Δ vs v2_long b=0 ×10⁻³ (seed mean)
+
+| season | arm | starters (ex post) | subs (ex post) | role: mostly sub | mixed | mostly starts |
+|---|---|---|---|---|---|---|
+| val | C | +0.11 | −0.11 | −0.01 | +0.06 | +0.05 |
+| val | e4 | +6.75 | −3.95 | +1.73 | +1.22 | +5.71 |
+| val | B | +3.68 | −3.55 | −0.51 | −0.10 | +3.79 |
+| 2026-27, seen once | C | +0.50 | −0.40 | +0.15 | −0.10 | +0.54 |
+| 2026-27, seen once | e4 | +4.10 | −4.48 | +4.00 | −2.21 | +1.43 |
+
+The E2/E4 pattern (helps ex-post subs, hurts ex-post starters) is essentially gone under C, because C hardly moves `b`.
+
+### Diagnostics
+
+**Action distribution by role** (state role bucket, frozen, mean over 5 seeds, validation; share of α = 0):
+
+| arm | mostly sub | mixed | mostly starts | α = 0.4 share |
+|---|---|---|---|---|
+| e4 | 37% | 40% | 46% | 9.2% |
+| A | 94% | 91% | 88% | 0.7% |
+| B | 28% | 33% | 46% | 10.0% |
+| C | 99.7% | 95% | 99.8% | 0.0% |
+
+C's only real moves are in the "mixed" role: mean α there is 0.003, against 0.000 for the other roles. Online C moves more (α = 0 on 85%) and is worse (+1.04 on val), as in E2/E4.
+
+**Mean b and mean p, h=1:**
+
+| model | val mean p | 2026-27 mean p |
+|---|---|---|
+| C | 0.1351 | 0.1097 |
+| e4 | 0.1226 | 0.1043 |
+| v2_long b=0 | 0.1353 | 0.1104 |
+| v2_short | 0.1297 | 0.1086 |
+| observed rate | 0.1228 | 0.1137 |
+
+- Mean b (val, frozen, seed mean): C −0.003 (6% of rows b ≠ 0), e4 −0.194 (86%), B −0.142, A −0.024.
+- Live dry run at the GW12 deadline: mean b −0.0049, 10.8% of rows b ≠ 0 (live E4: −0.155, 79%).
+
+**Policy:** Q-tables (QA, QB per seed), greedy α and visits for the best config of every arm are in `reports/phase2c_policy_val.json`; the heatmap is `reports/phase2c_policy_val.png`.
+
+**Conclusions.**
+1. **Double Q-learning fixed most of what was wrong with the agent.** With noisy rewards (SNR ≈ 1:100), plain Q-learning's max over noisy values made moving look profitable. Double Q's agents learned to stay put (α = 0 on 88–100% of decisions) and fell from +2.8 to +0.0–0.2 ×10⁻³ vs b = 0 on val. Seed noise fell by an order of magnitude.
+2. **Centring the evidence (the M3 fix) helped less than expected,** and only partly removes the bias out of sample (val mean −0.08 to −0.12 instead of −0.26 to −0.33). With plain Q it still lost +1.3 to b = 0 on val. M4 records the corrected diagnosis.
+3. **The agent "learned to stop acting on noise", and that is all.** C ≈ v2_long b = 0 on both seasons: +0.03 on val, +0.16 on 2026-27 at h=1, CIs spanning 0. There is still no evidence that recent form, measured this way, adds signal beyond the long-run base. RL does not beat supervised: C vs v2_short is −0.65 on val and +1.17 on 2026-27 at h=1, both within noise.
+4. **Pre-registered criteria were met on validation, so per the user's decision C replaces the live card,** pending the user's OK to commit and push. The 2026-27 "seen once" result does not support "better than the current live model". It is +0.6 to +1.3 worse than E4 seed 0, within noise, because that seed got lucky. What the switch does buy: live forecasts stop drifting about 1 point low (mean b −0.005 instead of −0.155), and seed luck stops deciding the published numbers.
+5. **Next honest test:** GW12+ of 2026-27 is untouched. `run_phase2c.py check-2627 --through-gw 12` scores it once, when GW12 is `data_checked`.

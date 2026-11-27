@@ -1,0 +1,155 @@
+{
+ "registered_at": "2026-11-27T16:33:13Z",
+ "decision": "D15",
+ "k_long": 5.0,
+ "design": {
+  "arms": {
+   "e4": {
+    "evidence": "raw",
+    "learner": "q"
+   },
+   "A": {
+    "evidence": "raw",
+    "learner": "double_q"
+   },
+   "B": {
+    "evidence": "centred",
+    "learner": "q"
+   },
+   "C": {
+    "evidence": "centred",
+    "learner": "double_q"
+   }
+  },
+  "base": "v2_long, k_long from reports/phase2b_config.json (5)",
+  "grid": {
+   "W": [
+    3,
+    5,
+    8
+   ],
+   "gamma": [
+    0.8,
+    0.9,
+    0.95
+   ],
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "fixed_alpha_centred": {
+   "alpha": [
+    0.05,
+    0.1,
+    0.2,
+    0.4
+   ],
+   "W": [
+    3,
+    5,
+    8
+   ]
+  },
+  "unchanged_from_D13": "state (count x surprise x role x b), alpha set, Brier-improvement reward, 50 passes, eps 0.3->0.05, per-deadline batch step 0.05, online eps 0.05, timing guards",
+  "centred_evidence": {
+   "formula": "e_c = clip(clip(e_raw, +-1.5) - c[W, role], +-1.5); decisions without any prior appearance keep e = 0",
+   "c": "per W and role tertile (training-env tertiles of start rate), from the TRAINING env only (out-of-fold p_base; e_raw does not depend on b)",
+   "method": "fixed_point",
+   "method_why": "the brief's c = mean(clip(e_raw)) leaves the training mean of e_c at -0.031 (W=3), -0.017 (W=5), -0.010 (W=8) because the re-clip trims the positive tail again; the fixed point solves mean(e_c) = 0 per role in the training env (target |mean| < 0.02). Decided from training-env numbers only, before any Phase 2c validation result.",
+   "surprise": "not centred (bucketed at training quantiles; a constant shift is absorbed)"
+  },
+  "double_q": "two tables QA, QB; per sample a seeded coin flip picks the table it updates (within each deadline batch, each table takes one 0.05 step per visited cell toward the mean of ITS samples' targets); target for QA = r + gamma * QB[s', argmax QA[s']] and symmetrically; terminal targets = r; acting (behaviour, frozen, live) = argmax(QA + QB), ties -> smallest alpha"
+ },
+ "criteria": {
+  "selection": "among the NEW arms A, B, C (e4 is the incumbent live config and the reference for criterion 1): the (arm, W, gamma) with the lowest 5-seed mean validation log loss (mean over h=1..3) under the FROZEN policy (as E4). Frozen vs online: same rule as E4: online only if its 5-seed mean is lower at the chosen (arm, W, gamma). Live seed = 0.",
+  "live_switch_only_if_all": {
+   "1_beats_live": "5-seed mean val log loss (chosen mode) < the current live config's (e4 frozen W3 gamma0.8, 0.33787; the exact reproduced value is used)",
+   "2_mean_b": "5-seed mean of b over the scored validation rows (h=1..3, chosen mode) within +-0.03",
+   "3_mean_p_h1": "5-seed mean of p at h=1 within 0.2 points (0.002) of v2_long b=0's mean p at h=1"
+  },
+  "thresholds": {
+   "mean_b_abs_max": 0.03,
+   "mean_p_h1_abs_diff_max": 0.002
+  },
+  "labels": {
+   "val": "validation 2024-25 is also the tuning set; picking the best of 3 arms x 9 configs is optimistic, so its numbers are optimistic",
+   "2627_seen_once": "2026-27 GW1-11, seen once (scored once before by Phase 2b's check)",
+   "2627_untouched": "2026-27 GW12+, untouched",
+   "2025-26": "not used for any Phase 2c score (D12: used up)"
+  },
+  "if_not_met": "the live model stays p2b.rl_frozen.v2_long.feat-v2.fit2526 and E5 says so"
+ },
+ "registered_sha256": "f2d46bbc6303a83f3d8aba399f17b63c7fd00f137a2fa0683fb4c867d79eec42",
+ "selected": {
+  "arm": "C",
+  "evidence": "centred",
+  "learner": "double_q",
+  "W": 8,
+  "gamma": 0.95,
+  "mode": "frozen",
+  "seed": 0,
+  "why_mode": "5-seed mean val log loss at the chosen config: frozen 0.33509, online 0.33611",
+  "best_per_arm": {
+   "e4": {
+    "W": 3,
+    "gamma": 0.8
+   },
+   "A": {
+    "W": 8,
+    "gamma": 0.9
+   },
+   "B": {
+    "W": 3,
+    "gamma": 0.8
+   },
+   "C": {
+    "W": 8,
+    "gamma": 0.95
+   }
+  },
+  "fixed_raw": {
+   "alpha": 0.05,
+   "W": 3
+  },
+  "fixed_centred": {
+   "alpha": 0.05,
+   "W": 3
+  }
+ },
+ "selected_at": "2026-11-27T16:35:22Z",
+ "val": {
+  "started": "2026-11-27T16:33:29Z",
+  "e4_reproduction": {
+   "q_tables_equal": true,
+   "preds_equal": true,
+   "grid_equal_5dp": true,
+   "live_config_val_ll": 0.3378653104915862,
+   "all_equal": true
+  },
+  "criteria": {
+   "1_beats_live": {
+    "value": 0.3350919589757978,
+    "threshold": 0.3378653104915862,
+    "pass": true
+   },
+   "2_mean_b": {
+    "value": -0.0028569137513147656,
+    "threshold": 0.03,
+    "pass": true
+   },
+   "3_mean_p_h1": {
+    "value": 0.1351108452711706,
+    "v2_long_b0": 0.13534675276981448,
+    "threshold": 0.002,
+    "diff": -0.0002359074986438836,
+    "pass": true
+   },
+   "all_pass": true
+  },
+  "v2_long_b0_val_ll": 0.33506751750882585
+ }
+}

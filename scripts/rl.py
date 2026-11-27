@@ -97,15 +97,29 @@ class Env:
     n_episodes: int = 0
     meta: dict = field(default_factory=dict)
 
-    def e(self, W: int) -> np.ndarray:
-        """Evidence vs the base model over the last W apps, clipped (action-independent)."""
+    def e(self, W: int, centre: "Centre | None" = None) -> np.ndarray:
+        """Evidence vs the base model over the last W apps, clipped (action-independent).
+
+        centre=None: the raw D9 evidence (E2/E4, bit-identical). With a ``Centre`` (Phase 2c,
+        D15): e_c = clip(clip(e_raw) - c[role], +-E_CLIP), where c[role] is the training-env
+        mean of the clipped raw evidence for that role tertile. Decisions with no prior
+        appearance in the window keep e = 0 ("no evidence" stays "no evidence")."""
         idx = self.d_win[:, -W:]
         ok = idx >= 0
         j = np.where(ok, idx, 0)
         pb = self.a_pb[j]
         num = np.where(ok, self.a_s[j] - pb, 0).sum(1)
         den = np.where(ok, pb * (1 - pb), 0).sum(1)
-        return np.clip(np.where(den > 0, num / np.maximum(den, EPS), 0.0), -E_CLIP, E_CLIP)
+        raw = np.clip(np.where(den > 0, num / np.maximum(den, EPS), 0.0), -E_CLIP, E_CLIP)
+        if centre is None:
+            return raw
+        assert centre.W == W, (centre.W, W)
+        shift = np.asarray(centre.c, float)[bucket(self.d_trend, centre.role_edges)]
+        return np.where(den > 0, np.clip(raw - shift, -E_CLIP, E_CLIP), 0.0)
+
+    def has_evidence(self, W: int) -> np.ndarray:
+        """True where the decision has >= 1 appearance in its last-W window."""
+        return (self.d_win[:, -W:] >= 0).any(1)
 
 
 def build_env(apps: pd.DataFrame, slots: pd.DataFrame, episode_seasons, aux_col: str = "mins_trend") -> Env:
@@ -251,6 +265,64 @@ def fit_bins(env: Env, W: int) -> Bins:
                 tuple(np.quantile(env.d_trend, q)), AUX_NAMES.get(env.meta.get("aux_col"), "minutes_trend"))
 
 
+@dataclass
+class Centre:
+    """Centring constants for the evidence (Phase 2c, D15; fixes M3). One constant per role
+    tertile, for one window length W: c[k] = mean of the clipped raw evidence over the
+    training-env decisions (out-of-fold p_base) in role bucket k that have evidence."""
+    W: int
+    role_edges: tuple
+    c: tuple
+
+    def to_dict(self):
+        return {"W": int(self.W), "role_edges": [float(x) for x in self.role_edges],
+                "c": [float(x) for x in self.c]}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Centre":
+        return cls(int(d["W"]), tuple(d["role_edges"]), tuple(d["c"]))
+
+
+CENTRE_METHODS = ("mean", "fixed_point")
+
+
+def _post_clip_zero(x: np.ndarray) -> float:
+    """c such that mean(clip(x - c, +-E_CLIP)) = 0 (bisection; the map is monotone in c)."""
+    lo, hi = -2 * E_CLIP, 2 * E_CLIP
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if np.clip(x - mid, -E_CLIP, E_CLIP).mean() > 0:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def fit_centre(env: Env, W: int, bins: Bins, method: str = "fixed_point") -> Centre:
+    """c[role] from the TRAINING env only (e_raw does not depend on b or the policy).
+
+    method 'mean': c = mean of the clipped raw evidence (the brief's formula). Because the
+    centred value is clipped again, that leaves the training mean at about -0.03 for W = 3.
+    method 'fixed_point' (used in Phase 2c, D15): c solves mean(clip(clip(e_raw) - c)) = 0
+    in the training env, so the centred evidence has mean exactly 0 there, per role."""
+    assert method in CENTRE_METHODS, method
+    raw = env.e(W)
+    has = env.has_evidence(W)
+    rb = bucket(env.d_trend, bins.trend)
+    xs = [raw[has & (rb == k)] for k in range(3)]
+    c = tuple(float(x.mean()) if method == "mean" else float(_post_clip_zero(x)) for x in xs)
+    return Centre(W, tuple(float(x) for x in bins.trend), c)
+
+
+def evidence_stats(env: Env, W: int, centre: Centre | None = None) -> dict:
+    """Mean evidence and share at each clip, over decisions that have evidence."""
+    e = env.e(W, centre)
+    has = env.has_evidence(W)
+    x = e[has]
+    return {"n": int(has.sum()), "mean": float(x.mean()), "median": float(np.median(x)),
+            "clip_lo": float((x <= -E_CLIP + 1e-12).mean()), "clip_hi": float((x >= E_CLIP - 1e-12).mean())}
+
+
 def bucket(x, edges):
     return np.digitize(x, edges)  # 0, 1, 2
 
@@ -299,18 +371,34 @@ class _Acc:
             _batch_update(Q, np.concatenate(self.s), np.concatenate(self.a), np.concatenate(self.t), lr)
 
 
+def q_values(Q: np.ndarray) -> np.ndarray:
+    """Action values used to ACT: Q itself (Q-learning) or QA + QB (double Q, Q.shape = (2, S, A))."""
+    return Q if Q.ndim == 2 else Q[0] + Q[1]
+
+
+def greedy(Q: np.ndarray) -> np.ndarray:
+    """Greedy action per state; ties (e.g. unvisited cells) -> the smallest alpha."""
+    return q_values(Q).argmax(1)
+
+
 def simulate(env: Env, W: int, bins: Bins, mode: str, Q: np.ndarray | None = None,
              alpha_fixed: float | None = None, eps: float = 0.0, lr: float = 0.05, gamma: float = 0.9,
-             rng: np.random.Generator | None = None) -> dict:
+             rng: np.random.Generator | None = None, centre: Centre | None = None) -> dict:
     """One chronological pass over every episode.
 
     mode: 'train' / 'online' (epsilon-greedy + Q updates), 'frozen' (greedy, no updates),
           'fixed' (alpha_fixed every decision).
+    Q: shape (S, A) = Q-learning (D9), or (2, S, A) = double Q-learning (Phase 2c, D15):
+       each sample updates ONE table, chosen by a seeded coin flip; the target for QA is
+       r + gamma * QB[s', argmax QA[s']] (and symmetrically), which removes the upward bias
+       of max over noisy estimates. Acting uses argmax(QA + QB).
+    centre: None = raw D9 evidence; a ``Centre`` = recentred evidence (D15).
     Returns per-decision b (after the action), action index, reward, state.
     """
     rng = rng or np.random.default_rng(0)
     K = len(env.d_dl)
-    e = env.e(W)
+    e = env.e(W, centre)
+    double = Q is not None and Q.ndim == 3
     b_ep = np.zeros(env.n_episodes)              # current b per episode (season start: 0)
     b_used = np.zeros(len(env.a_s))              # b under which each appearance was forecast
     b_out = np.zeros(K)
@@ -341,7 +429,16 @@ def simulate(env: Env, W: int, bins: Bins, mode: str, Q: np.ndarray | None = Non
         if learn:
             pk = env.d_prev[K_]
             has = pk >= 0
-            if has.any():
+            if has.any() and double:
+                coin = rng.random(int(has.sum())) < 0.5        # True -> update QA, else QB
+                sn = s[has]
+                aA = Q[0][sn].argmax(1)
+                aB = Q[1][sn].argmax(1)
+                tgt = rew[pk[has]] + gamma * np.where(coin, Q[1][sn, aA], Q[0][sn, aB])
+                ps, pa_ = st[pk[has]], act[pk[has]]
+                _batch_update(Q[0], ps[coin], pa_[coin], tgt[coin], lr)
+                _batch_update(Q[1], ps[~coin], pa_[~coin], tgt[~coin], lr)
+            elif has.any():
                 tgt = rew[pk[has]] + gamma * Q[s[has]].max(1)
                 if acc is not None:
                     acc.add(st[pk[has]], act[pk[has]], tgt)
@@ -351,7 +448,7 @@ def simulate(env: Env, W: int, bins: Bins, mode: str, Q: np.ndarray | None = Non
         if mode == "fixed":
             a = np.full(len(K_), int(np.flatnonzero(np.isclose(ALPHAS, alpha_fixed))[0]))
         else:
-            q = Q[s]
+            q = q_values(Q)[s]
             if mode == "frozen":
                 a = q.argmax(1)  # ties -> smallest alpha (unvisited states: alpha = 0)
             else:
@@ -373,7 +470,12 @@ def simulate(env: Env, W: int, bins: Bins, mode: str, Q: np.ndarray | None = Non
         # terminal transitions: update with the final reward
         if learn:
             term = env.d_next[K_] < 0
-            if term.any():
+            if term.any() and double:
+                coin = rng.random(int(term.sum())) < 0.5
+                st_, a_, r_ = s[term], a[term], rew[K_][term]
+                _batch_update(Q[0], st_[coin], a_[coin], r_[coin], lr)
+                _batch_update(Q[1], st_[~coin], a_[~coin], r_[~coin], lr)
+            elif term.any():
                 if acc is not None:
                     acc.add(s[term], a[term], rew[K_][term])
                 else:
@@ -383,14 +485,21 @@ def simulate(env: Env, W: int, bins: Bins, mode: str, Q: np.ndarray | None = Non
     return {"b": b_out, "action": act, "reward": rew, "state": st, "Q": Q}
 
 
+LEARNERS = ("q", "double_q")
+EVIDENCE = ("raw", "centred")
+
+
 def train_q(env: Env, W: int, bins: Bins, gamma: float, seed: int, passes: int = 50,
-            eps_start: float = 0.3, eps_end: float = 0.05, lr: float = 0.05) -> tuple[np.ndarray, list]:
+            eps_start: float = 0.3, eps_end: float = 0.05, lr: float = 0.05,
+            learner: str = "q", centre: Centre | None = None) -> tuple[np.ndarray, list]:
+    """learner 'q' (D9; returns Q of shape (S, A)) or 'double_q' (D15; returns (2, S, A))."""
+    assert learner in LEARNERS, learner
     rng = np.random.default_rng(seed)
-    Q = np.zeros((N_STATES, len(ALPHAS)))
+    Q = np.zeros((N_STATES, len(ALPHAS))) if learner == "q" else np.zeros((2, N_STATES, len(ALPHAS)))
     curve = []
     for p in range(passes):
         eps = eps_start + (eps_end - eps_start) * p / max(passes - 1, 1)
-        r = simulate(env, W, bins, "train", Q=Q, eps=eps, lr=lr, gamma=gamma, rng=rng)
+        r = simulate(env, W, bins, "train", Q=Q, eps=eps, lr=lr, gamma=gamma, rng=rng, centre=centre)
         curve.append(float(r["reward"].sum()))
     return Q, curve
 

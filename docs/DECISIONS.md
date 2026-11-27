@@ -4,6 +4,55 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 
 ---
 
+## D15 — Phase 2c: centred evidence + double Q-learning; live switch on pre-registered criteria (2026-11-27; supersedes D14 once pushed)
+- **User decisions (Phase 2c brief, 2026-11-27):**
+  1. Scope = the M3 fix (centred evidence) + double Q-learning. A lower-variance reward is deferred.
+  2. New versions may be scored on 2026-27 GW1–11, labelled **"2026-27 GW1–11, seen once"** (Phase 2b's check had scored those rows once). GW12+ stays untouched. **2025-26 is not scored at all.**
+     - Interpretation used: "not used" means "not scored". Models are still *fit* on 2022-23 GW16+ … 2025-26 for the 2026-27 check and the live card, exactly as D11/D14 (`…fit2526`).
+  3. **Live switch:** if the chosen Phase 2c config meets the pre-registered criteria on validation, it replaces the live card. Commit and push only with the user's OK.
+- **Arms** (all on `v2_long`, k = 5; everything else as D13: state, α set, reward, 50 passes, ε schedule, per-deadline batch step 0.05, online ε 0.05, timing guards):
+
+  | arm | evidence | learner |
+  |---|---|---|
+  | e4 | raw (D9) | Q | must reproduce E4 exactly |
+  | A | raw | double Q |
+  | B | centred | Q |
+  | C | centred | double Q |
+  | fixed α | raw and centred | none, α ∈ {.05, .1, .2, .4} × W |
+
+  Grid per RL arm: W ∈ {3, 5, 8} × γ ∈ {0.8, 0.9, 0.95}, 5 seeds.
+- **Centred evidence** (`rl.Env.e(W, centre)`, `rl.fit_centre`):
+  - `e_c = clip(clip(e_raw, ±1.5) − c[W, role], ±1.5)`, one constant per role tertile, fit in the **training** environment only (out-of-fold `p_base`; `e_raw` does not depend on `b`).
+  - Decisions with no appearance in the window keep `e = 0` (3.6% of training decisions).
+  - **Deviation from the brief, decided before any Phase 2c validation result, from training-env numbers only:** the brief's `c = mean(clip(e_raw))` leaves the training mean of `e_c` at −0.031 (W = 3), −0.017 (W = 5) and −0.010 (W = 8), because the re-clip trims the positive tail again. W = 3 misses the brief's target of |mean| < 0.02. So `c` is the **fixed point** that solves `mean(e_c) = 0` per role in the training env (`method = "fixed_point"`, bisection).
+  - Surprise is not centred: it is bucketed at training quantiles, so a constant shift is absorbed.
+  - The constants are stored in the live card (`rl.centre`).
+- **Double Q** (`learner = "double_q"`, Q shape (2, 81, 5)):
+  - within each deadline batch, a seeded coin flip per sample picks the table it updates; each table takes one 0.05 step per visited cell toward the mean target of *its* samples;
+  - QA's target is `r + γ·QB[s′, argmax QA[s′]]`, and symmetrically for QB; terminal targets are `r`;
+  - behaviour, frozen and live actions use `argmax(QA + QB)`, with ties going to the smallest α.
+  - The defaults (`evidence = raw`, `learner = q`) reproduce E2 and E4 bit-identically (tested).
+- **Pre-registered** in `reports/phase2c_config.json` at **2026-11-27T16:33:13Z**, before the validation run (started 16:33:29Z). A hash guards the block, and `register` refuses a second write.
+  - **Selection:** among the *new* arms A, B, C (e4 is the incumbent, the reference for criterion 1), the (arm, W, γ) with the lowest 5-seed mean validation log loss over h = 1..3, frozen policy. Online only if lower at that config (as E4). Live seed = 0.
+  - **Live switch only if all three hold on validation:**
+    1. 5-seed mean val log loss < the live config's (E4 frozen W3 γ0.8, reproduced exactly: 0.337865);
+    2. 5-seed mean `b` on the validation rows within ±0.03;
+    3. 5-seed mean p at h = 1 within 0.2 points of v2_long b = 0.
+- **Result (E5):**
+  - **Selected: arm C (centred + double Q), W = 8, γ = 0.95, frozen** (frozen 0.33509 vs online 0.33611).
+  - All three criteria hold: (1) 0.33509 < 0.33787; (2) mean `b` −0.0029; (3) mean p at h = 1 is 0.1351 vs 0.1353.
+  - Plainly: the selected agent almost never moves. α = 0 on 98% of validation decisions, `b ≠ 0` on 6% of rows. It is ≈ v2_long b = 0 (+0.03 ×10⁻³ on val), so criteria 2 and 3 hold largely because it barely acts.
+  - On **2026-27 GW1–11 (seen once)** it is +0.64 / +1.32 / +1.23 ×10⁻³ (h = 1/2/3) *worse* than the actual live model (E4 seed 0), with no seed's CI excluding 0. E4's seed 0 was its luckiest seed there.
+- **`model_version` = `p2c.rl_frozen.v2_long.feat-v2.ev-centred.dq.fit2526`:**
+  - base = v2-long, identical coefficients to D14's card;
+  - RL = arm C's two Q-tables (seed 0) and centring constants `c = (−0.427, −0.111, −0.016)` for (mostly sub, mixed, mostly starts), with W = 8; trained on all four seasons with out-of-fold `p_base`;
+  - card: `forecasts/models/p2c.rl_frozen.v2_long.feat-v2.ev-centred.dq.fit2526.json`, written by `run_phase2c.py live-card`. It equals the 2026-27 check's seed-0 run, and a rerun verifies the refit.
+  - `live_forecast.py` reads the evidence mode, centring constants and one or two Q-tables from the card, and takes `model_version` from the card. `tests/test_live_rl.py` replays both the D14 and the D15 card at the GW11 deadline and reproduces each backtest exactly.
+  - D14's card stays in `forecasts/models/` (archive provenance, replay test).
+- **Mac dry run** (2026-11-27T16:38:57Z, worktree): 1,137 rows (379 players × GW12–14), mean `b` −0.0049 and 10.8% of rows with `b ≠ 0`, against −0.155 and 79% for the live D14 issue.
+- **First issued forecast:** *pending the user's OK to merge and push.* Not landed within 1 h of a deadline: GW12 is 2026-11-27T18:30Z, GW13 is 2026-12-01T18:30Z.
+- Reopen if: a lower-variance reward is tried (deferred), or GW12+ (untouched) says the switch was wrong. Any new version is scored only on 2026-27 GWs that `phase2c_2627_ledger.json` has not scored.
+
 ## D14 — Live forecast switched to RL on v2-long (2026-11-27; user requirement, supersedes D11's "b = 0")
 - **Decision (the user's, given in the Phase 2b brief before E4 ran):** RL must affect the published probabilities, so after E4 the live forecast switches to the best RL configuration **even if it underperforms**. It does underperform (E4): about +2 ×10⁻³ log loss vs the supervised v2_short at h=1. That is stated here plainly.
 - **`model_version` = `p2b.rl_frozen.v2_long.feat-v2.fit2526`:**

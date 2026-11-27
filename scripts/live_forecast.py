@@ -17,8 +17,9 @@ Steps (each one refuses loudly rather than forecasting on incomplete data):
      any fixture of a finished GW is still missing from the player table.
   5. Build features with the Phase 1 builder, issued at the next FPL deadline, from rows
      with kickoff < deadline only (asserted again here).
-  6. Load the frozen live model (D14): base = v2-long (long-run rates + playing time,
-     feat-v2), fit on every labelled row through 2025-26; RL = the Phase 2b Q-table (E4).
+  6. Load the frozen live model (D15; before it D14): base = v2-long (long-run rates + playing
+     time, feat-v2), fit on every labelled row through 2025-26; RL = the Phase 2c double-Q
+     tables on centred evidence (E5; the card carries the centring constants).
      The RL agent replays the 2026-27 season so far (decisions at each past GW deadline,
      state from appearances with kickoff < deadline only) and then decides once more at the
      next deadline. Published p = sigmoid(logit(p_base) + b). APPEND to forecasts/archive.csv;
@@ -31,7 +32,7 @@ issue time = the deadline the forecast is "before"), gw (target gameweek), horiz
 next gw + 1), code (persistent player id), element (2026-27 FPL id), fixture (FPL fixture
 id), p (published), p_base (base model), b (RL offset on the logit scale), model_version.
 Rows issued before the RL switch (model_version p1.*) have p = p_base and b = 0 (D11);
-from the switch on (D14) model_version is p2b.* and b is the agent's offset.
+from the switch on (D14) model_version is p2b.* and b is the agent's offset; from D15 on it is p2c.*.
 """
 from __future__ import annotations
 
@@ -77,7 +78,9 @@ ARCHIVE_COLS = ["issued_at", "deadline", "gw", "horizon", "code", "element", "fi
                 "p", "p_base", "b", "model_version"]
 FIT_SPLITS = ("train", "val", "test")  # every labelled row: 2022-23 GW16 -> 2025-26
 BASE_MODEL_VERSION = f"p1.c_pooled_lr.{FEATURES_VERSION}.fit2526"   # live until the D14 switch
-LIVE_MODEL_VERSION = "p2b.rl_frozen.v2_long.feat-v2.fit2526"          # D14: RL on v2-long
+# D15 (Phase 2c): centred evidence + double Q on v2-long; supersedes D14's
+# "p2b.rl_frozen.v2_long.feat-v2.fit2526" (that card stays in forecasts/models/ for replay tests)
+LIVE_MODEL_VERSION = "p2c.rl_frozen.v2_long.feat-v2.ev-centred.dq.fit2526"
 POS = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 
 
@@ -387,14 +390,14 @@ def load_or_fit_base(pf, tf, log, verify: bool = False) -> dict:
 # Live RL model (D14): v2-long base + frozen Q-table from run_phase2b.py live-card
 # ----------------------------------------------------------------------------
 
-def rl_card_path() -> Path:
-    return MODELS_DIR / f"{LIVE_MODEL_VERSION}.json"
+def rl_card_path(version: str | None = None) -> Path:
+    return MODELS_DIR / f"{version or LIVE_MODEL_VERSION}.json"
 
 
-def load_rl_card(pf, tf, log, verify: bool = False) -> tuple[dict, dict]:
-    path = rl_card_path()
+def load_rl_card(pf, tf, log, verify: bool = False, version: str | None = None) -> tuple[dict, dict]:
+    path = rl_card_path(version)
     if not path.exists():
-        raise Refuse(f"{path.relative_to(ROOT)} missing: run `run_phase2b.py live-card` (D14)")
+        raise Refuse(f"{path.relative_to(ROOT)} missing: run the live-card command of run_phase2b.py (D14) / run_phase2c.py (D15)")
     card = json.loads(path.read_text())
     b = card["base"]
     base = {int(h): CardModel(v, b["features"], b["k_long"]) for h, v in b["horizons"].items()}
@@ -404,7 +407,7 @@ def load_rl_card(pf, tf, log, verify: bool = False) -> tuple[dict, dict]:
         for h, v in b["horizons"].items():
             m = v2_long(b["k_long"]).fit(tr[tr["horizon"] == int(h)])
             if not np.allclose(m.lr.coef_[0], v["coef_std"], atol=1e-4):
-                raise Refuse(f"{LIVE_MODEL_VERSION} h={h}: a refit no longer matches the card; bump the version")
+                raise Refuse(f"{card['model_version']} h={h}: a refit no longer matches the card; bump the version")
         log("model: v2-long refit matches the saved card (atol 1e-4)")
     return card, base
 
@@ -433,16 +436,22 @@ def rl_offsets(card: dict, base: dict, live: pd.DataFrame, pf: pd.DataFrame, tf:
         raise Refuse("RL replay: a past slot is not before the next deadline")
     env = rl.build_env(apps, pd.concat([past, nxt], ignore_index=True), [LIVE_SEASON], aux_col=c["aux"])
     bins = rl.Bins.from_dict(c["bins"])
+    # Phase 2b cards (D14): raw evidence, one Q-table. Phase 2c cards (D15) may carry centring
+    # constants (evidence "centred") and two tables (learner "double_q", Q shape (2, S, A)).
+    centre = rl.Centre.from_dict(c["centre"]) if c.get("evidence", "raw") == "centred" else None
     Q = np.array(c["Q"], float)
+    if Q.ndim != (3 if c.get("learner", "q") == "double_q" else 2):
+        raise Refuse(f"RL card: Q has shape {Q.shape} but learner is {c.get('learner', 'q')}")
     if c["mode"] == "frozen":
-        r = rl.simulate(env, c["W"], bins, "frozen", Q=Q.copy())
+        r = rl.simulate(env, c["W"], bins, "frozen", Q=Q.copy(), centre=centre)
     else:
         r = rl.simulate(env, c["W"], bins, "online", Q=Q.copy(), eps=c["eps_online"], lr=c["lr"],
-                        gamma=c["gamma"], rng=np.random.default_rng(c["online_rng_seed"]))
+                        gamma=c["gamma"], rng=np.random.default_rng(c["online_rng_seed"]), centre=centre)
     b = rl.b_for_rows(env, r["b"], live)
     now_dec = env.d_dl == pd.Timestamp(deadline).value
     acts = r["action"][now_dec]
-    info = {"rl_mode": c["mode"], "rl_decisions_total": int(len(env.d_dl)), "rl_decisions_now": int(now_dec.sum()),
+    info = {"rl_mode": c["mode"], "rl_evidence": c.get("evidence", "raw"), "rl_learner": c.get("learner", "q"),
+            "rl_decisions_total": int(len(env.d_dl)), "rl_decisions_now": int(now_dec.sum()),
             "rl_alpha_share_now": {f"{a:g}": round(float(x), 4) for a, x in
                                    zip(rl.ALPHAS, np.bincount(acts, minlength=len(rl.ALPHAS)) / max(len(acts), 1))},
             "b_mean": round(float(b.mean()), 4), "b_nonzero_share": round(float((np.abs(b) > 1e-9).mean()), 4)}
@@ -550,9 +559,9 @@ def run(dry_run: bool = False, skip_refresh: bool = False, verify: bool = False,
             "horizon": out["horizon"].astype(int), "code": out["code"].astype(int),
             "element": out["element"].astype(int), "fixture": out["fixture"].astype(int),
             "p": out["p"].round(6), "p_base": out["p_base"].round(6), "b": out["b"].round(6),
-            "model_version": LIVE_MODEL_VERSION,
+            "model_version": card["model_version"],
         }).sort_values(["horizon", "gw", "fixture", "code"]).reset_index(drop=True)
-        rec.update({"model_version": LIVE_MODEL_VERSION, "rows": len(new),
+        rec.update({"model_version": card["model_version"], "rows": len(new),
                     "players": int(new["code"].nunique()), "gws": sorted(new["gw"].unique().tolist())})
         arch = read_archive()
         remote = read_remote_archive(log) if backup else None

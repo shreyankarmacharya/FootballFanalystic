@@ -42,7 +42,7 @@ Raw downloads (`data/raw/fpl_archive/`, `data/raw/football_data/`) come from:
 
 - `forecasts/archive.csv` is append-only (`tests/test_archive.py` fails if a row committed at HEAD changed). Columns are documented in the `live_forecast.py` docstring and in DECISIONS D11.
 - `forecasts/runs.jsonl`: one provenance line per run (input hashes, gap-fill, refusals).
-- `forecasts/models/<model_version>.json`: the frozen live model, so every machine publishes the same numbers. Since 2026-11-27 14:27Z (D14) that is `p2b.rl_frozen.v2_long.feat-v2.fit2526`: the v2-long base model's coefficients plus the RL agent's Q-table. Each run replays the agent over the season so far and publishes `p = sigmoid(logit(p_base) + b)`.
+- `forecasts/models/<model_version>.json`: the frozen live model, so every machine publishes the same numbers. From 2026-11-27 14:27Z (D14) that was `p2b.rl_frozen.v2_long.feat-v2.fit2526`: the v2-long base model's coefficients plus the RL agent's Q-table. Once D15 is pushed it is `p2c.rl_frozen.v2_long.feat-v2.ev-centred.dq.fit2526` (the same base, the two double-Q tables and the evidence centring constants). Each run replays the agent over the season so far and publishes `p = sigmoid(logit(p_base) + b)`.
 - Scheduling: `.github/workflows/live-forecast.yml` (every 3 h; the commit is the independent timestamp), backup `scripts/launchd/com.footballfanalystic.live-forecast.plist` (runs `--backup`: appends only if GitHub's copy lacks the forecast; never commits). `.github/workflows/fpl-api-probe.yml` checks the FPL API answers from Actions.
 
 ```bash
@@ -60,6 +60,11 @@ Raw downloads (`data/raw/fpl_archive/`, `data/raw/football_data/`) come from:
 | Script | Does |
 |---|---|
 | `scripts/run_phase2b.py` | `val` (tune on 2024-25, freeze `reports/phase2b_config.json`); `final-test --confirm-reuse-test D12` (2025-26, its 3rd and last use, logged in `reports/test_season_uses.json`); `check-2627 --through-gw N` (untouched 2026-27 rows, each scored once); `live-card` (freeze the live model, D14) |
+
+## Phase 2c (centred evidence + double Q-learning, E5)
+| Script | Does |
+|---|---|
+| `scripts/run_phase2c.py` | `register` (pre-register the selection rule and live-switch criteria in `reports/phase2c_config.json`, once); `val` (arms raw/centred evidence × Q/double Q on 2024-25; checks that the E4 arm reproduces E4 exactly); `check-2627 --through-gw N` (2026-27 GWs not yet scored by Phase 2c; own ledger `reports/phase2c_2627_ledger.json`; GW1–11 "seen once", GW12+ "untouched"); `live-card` (only if the criteria were met, D15). No 2025-26 command. |
 
 The mistakes made along the way, and what they taught, are in `docs/EXPERIMENTS.md` → "Mistakes and lessons".
 
