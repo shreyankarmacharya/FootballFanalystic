@@ -17,6 +17,36 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 - The working name "Goalform" is retired. The project, site and GitHub repo are **FootballFanalystic**.
 - Renamed everywhere outside `data/` and `.venv/`: README, DATA_AUDIT, User-Agent strings, the Wikimedia contact env var (now `FOOTBALLFANALYSTIC_CONTACT`) and the launchd job (`com.footballfanalystic.fpl-snapshot`).
 
+## D9 — RL belief-update agent, refined (2026-11-27; refines D7)
+- **Base model:** pooled LR (c) *without* permanent player effects (`p1.c_pooled_lr.feat-v1`; for live: D11).
+  - Why: the RL offset `b` *is* the player-specific adjustment. Stacking static player effects (model d) underneath it would blur the with/without-RL comparison, because two layers would be doing the same job.
+  - The Phase 1 test result (d ≈ c on 2025-26) had already been seen when this was chosen. It was **not** the basis for the choice; the reason above is.
+- **Published probability:** `p = sigmoid(logit(p_base) + b)`, `b` clipped to ±1.5, `b = 0` at each season start.
+- **Evidence** per appearance: `s = 0.5·y + 0.5·(1 − exp(−xG))`. Where xG is NA (2022-23 GW1–15, masked), `s = y` (goals only). Over the last W appearances (cross-season via `code`): `e = Σ(s − p_base) / Σ p_base(1 − p_base)`, clipped to ±1.5. In plain words, `e` is "how much more or less the player scored than the base model expected", on the logit scale.
+- **Action:** `α ∈ {0, .05, .1, .2, .4}`; `b ← clip(b + α(e − b))`.
+- **When the agent acts (implementation choice):** at the player's first GW of the season, and at every later GW where the player appeared since the last decision. Otherwise `b` carries over, so the agent never keeps nudging `b` without new evidence. The schedule depends only on past minutes, never on actions.
+- **State:** 81 cells = 3×3×3×3 buckets:
+  - evidence count (prior appearances, cross-season)
+  - surprise vs the agent's **own** forecasts over the last W apps (same formula as `e`, with `p_agent` in place of `p_base`; apps from earlier seasons count with `b = 0`)
+  - minutes trend
+  - `b` bucket: down (< −0.1), near 0, up (> 0.1)
+  - Edges for count, surprise and trend are tertiles of the training environment. The surprise edges come from the `b = 0` reference policy, because the agent's own distribution doesn't exist before training.
+- **Reward:** `Brier(p_base) − Brier(p_agent)` summed over the player's h=1 appearances forecast under the `b` the action set. Fixtures where the player didn't appear give 0.
+- **Timing guards (asserted in code and tested):**
+  - the state uses only appearances with kickoff < deadline;
+  - rewards come only from fixtures with kickoff ≥ the decision deadline, and before the next decision, so online updates use outcomes that exist.
+- **Training environment p_base:** out-of-fold, leave-one-season-out over the fit seasons, so the agent learns on residuals that look like live ones. The evaluation season uses the base model fit on all fit seasons.
+- **Algorithm:** tabular Q-learning, ε-greedy 0.3 → 0.05 (linear over passes), 50 chronological replay passes, 5 seeds, γ ∈ {0.8, 0.9, 0.95} tuned on validation, W ∈ {3, 5, 8} tuned on validation.
+  - **Step-size implementation (deviation, with evidence):** all decisions taken at the same deadline form one batch, and each visited (state, action) cell takes **one** step of 0.05 toward the batch's mean TD target.
+  - Why the alternatives were rejected:
+    - *Per-sample steps of 0.05* (hundreds of players decide at the same deadline) failed the synthetic recovery test. In the noiseless informative world, 30–100 passes reached 77–121 total reward vs 131 for the best fixed α, and α = 0.4 was never the modal action.
+    - *One step per whole pass* was too slow for values to propagate in 50 passes. In the null world, α = 0 was chosen for only 62% of decisions.
+  - These were interactive development runs on `tests/test_rl.py`'s synthetic environment (seed 0). The committed tests are the reproducible evidence; see E2.
+- **Comparisons (E2):** base rate; (c) with `b = 0`; best fixed α (α, W tuned on validation); frozen RL; online RL (ε = 0.05, the same per-deadline step, reported separately). All go through `evaluate.py` with paired gameweek-bootstrap CIs, per horizon and slice.
+- **Test season:** one separate use via `run_phase2.py final-test --confirm-final` (Phase 1 had already used 2025-26 once). The script refuses a second run.
+- **Live use:** not switched. `model_version` stays the base model and `b = 0` until the user approves. Given E2, the recommendation is **not** to switch.
+- Reopen if: a richer state (e.g. start probability, opponent) or a different evidence signal is proposed. That would need a fresh validation season, not 2025-26 again.
+
 ## D8 — Stack (2026-11-27)
 - Pipeline: Python + pandas + scikit-learn, writing JSON for the site.
 - RL: NumPy tabular Q-learning (no deep-RL framework).

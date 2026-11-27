@@ -244,3 +244,129 @@ observed rate per slice:
    - The base rate is fit on train, so it is slightly high on both later seasons.
 
 **Base model for the RL layer (D7): `p1.c_pooled_lr.feat-v1`.** It is the simplest model that is not beaten.
+
+---
+
+## E2 — RL belief-update agent vs fixed step size vs base model (2026-11-27)
+
+**Question.** Does a player-specific, time-varying offset `b` on top of the base model, moved by a learned step size (RL, D9), beat the base model alone? Does it beat the best *fixed* step size?
+
+**Design.** All details are in D9. Summary:
+- `p = sigmoid(logit(p_base) + b)`
+- `b ← clip(b + α(e − b), ±1.5)`, with `α ∈ {0, .05, .1, .2, .4}`
+- 81-cell state, Brier-improvement reward, one episode per player-season
+- tabular Q-learning: 50 replay passes, ε 0.3→0.05, step 0.05 per deadline batch, 5 seeds
+
+**model_version** (`p2.<model>.feat-v1`):
+- `p2.a_base_rate.feat-v1`: base rate of the fit rows
+- `p2.c_b0.feat-v1`: pooled LR (c) with `b = 0`. On test it reproduces Phase 1 (c) exactly (h=1 log loss 0.3319).
+- `p2.fixed_a0.05_w3.feat-v1`: every decision uses α = 0.05, W = 3
+- `p2.rl_frozen_s{0..4}.feat-v1`: greedy policy from the trained Q-table; no updates in the evaluation season
+- `p2.rl_online_s{0..4}.feat-v1`: starts from the same Q-table and keeps updating as outcomes arrive (ε = 0.05)
+
+**Data.**
+- Validation run: fit = train (2022-23 GW16+, 2023-24); evaluate = 2024-25.
+  - Training environment: 11,200 decisions in 918 player-seasons.
+  - Evaluation environment: 7,173 decisions in 434 player-seasons.
+- Final run: fit = train + val; evaluate = 2025-26.
+  - Training environment: 18,373 decisions in 1,352 player-seasons.
+  - Evaluation environment: 6,991 decisions in 474 player-seasons.
+- Training-environment `p_base` is out-of-fold (leave one season out). Scored rows are MID/FWD with minutes > 0 (D2), the same rows as E1.
+
+**Tests** (`.venv/bin/python -m pytest tests/ -q` → 19 passed):
+- `tests/test_rl.py`
+  - synthetic null world (true offsets 0): Q-learning picks α = 0 for > 80% of decisions and beats every fixed α > 0
+  - synthetic regime-switching world (offsets N(0,1) redrawn every 5 GWs, noiseless signal): the best fixed α is 0.4; Q-learning makes 0.4 the modal action in high-surprise states and gets ≥ 90% of its reward
+  - real-data timing: state < deadline ≤ reward kickoff < next decision
+  - future perturbation: states, actions and `b` before a cutoff are unchanged when later outcomes are scrambled (fixed and frozen-Q policies)
+- `tests/test_archive.py`: archive append-only
+
+**Learner development note.** Two update rules were tried and rejected, on the synthetic environment only, before any validation run:
+- one step of 0.05 per sample
+- one step per whole pass
+
+The numbers are in D9. Neither rule was ever run on real data.
+
+### Validation 2024-25: tuning grids (mean log loss over h=1..3; Δ vs c_b0 ×10⁻³)
+
+Fixed α (no α = 0 in the grid, since that is `c_b0` itself):
+
+| W | α=0.05 | α=0.1 | α=0.2 | α=0.4 |
+|---|---|---|---|---|
+| 3 | **+2.10** | +5.34 | +11.32 | +21.38 |
+| 5 | +2.76 | +6.48 | +13.09 | +22.61 |
+| 8 | +2.67 | see `reports/phase2_val.md` | | |
+
+RL, frozen policy, mean over 5 seeds (log loss, sd across seeds):
+
+| W \ γ | 0.8 | 0.9 | 0.95 |
+|---|---|---|---|
+| 3 | +4.16 | +3.11 | +4.15 |
+| 5 | +3.74 | +4.60 | +3.47 |
+| 8 | +4.63 | +4.01 | **+3.11** |
+
+Chosen and frozen in `reports/phase2_config.json` at 2026-11-27 13:20Z: fixed α = 0.05, W = 3; RL W = 8, γ = 0.95. (RL W=3 γ=0.9 tied to 4 decimals; `idxmin` took the later row.) **Every configuration was worse than `b = 0` on validation.** Selection only picked the least bad.
+
+### Headline: Δ vs c_b0 (b = 0), all players, ×10⁻³, paired gameweek-bootstrap 95% CI (B = 2000)
+
+Positive = worse than the base model. RL rows give the mean over 5 seeds [min, max of the seed point estimates]; per-seed CIs are in the reports.
+
+| season | h | fixed α=0.05 Δlog loss | RL frozen Δlog loss, mean [seed range] | RL online Δlog loss, mean [seed range] |
+|---|---|---|---|---|
+| val 2024-25 | 1 | +2.23 [+0.62, +3.94] | +3.28 [+1.44, +6.47] | +4.35 [+3.03, +5.63] |
+| val 2024-25 | 2 | +2.13 [+0.59, +3.82] | +3.15 [+1.48, +6.29] | +4.01 [+2.76, +5.44] |
+| val 2024-25 | 3 | +1.95 [+0.45, +3.54] | +2.90 [+1.49, +5.69] | +3.54 [+2.46, +4.93] |
+| **test 2025-26** | 1 | +2.23 [+1.01, +3.43] | +2.03 [+0.93, +3.33] | +2.73 [+2.17, +3.38] |
+| **test 2025-26** | 2 | +2.32 [+1.07, +3.50] | +1.99 [+0.90, +3.27] | +2.62 [+2.25, +3.31] |
+| **test 2025-26** | 3 | +2.13 [+0.94, +3.41] | +1.88 [+0.75, +3.33] | +2.54 [+2.06, +3.51] |
+
+Test Brier Δ (×10⁻³, h=1):
+- fixed: +0.49 [+0.15, +0.85]
+- RL frozen: mean +0.28 (seeds +0.13 to +0.44; seed 0 CI [−0.01, +0.30])
+- RL online: mean +0.49 (seeds +0.35 to +0.75)
+
+On test, every RL-frozen seed's log-loss CI lies above 0 at h=1 and h=2. At h=3 one seed's lower bound is −0.14.
+
+**RL frozen vs fixed α, paired** (post-hoc, computed from the saved frozen predictions `preds_p2_*.parquet`; no refit; `reports/phase2_*_rl_vs_fixed.csv`):
+- test, h=1 Δlog loss ×10⁻³: seeds −1.30, +0.06, −0.25, −0.60, +1.10 (mean −0.20). **Every CI spans 0.**
+- validation: mean +1.05 (seeds −0.79 to +4.24).
+- **RL is not distinguishable from the best fixed α, and both are worse than not adjusting at all.**
+
+**Slices (test, h=1, seed 0; full tables in `reports/phase2_test.md`).** The offset *helps* substitutes and *hurts* starters:
+
+| slice | fixed Δlog loss | RL frozen s0 Δlog loss |
+|---|---|---|
+| subs | −2.11 [−3.60, −0.66] | −1.38 [−2.43, −0.38] |
+| starters | +4.55 [+2.67, +6.62] | +2.16 [+1.08, +3.45] |
+| newcomers | +2.23 [−0.75, +5.34] | +2.93 [−0.13, +6.54] |
+
+This fits E1's finding that (c) over-predicts subs. The offset partly corrects a start/sub problem that belongs in the base model (start probability), not in a per-player belief.
+
+**Action distribution** (share of decisions in the evaluation season):
+- RL frozen chooses α = 0 for 35–61% of decisions on validation and **65–80% on test**.
+- α = 0.4 is rare (0.1–6% on test).
+- Q-tables, greedy α per state and visit counts: `reports/phase2_policy_{val,test}.json`. Heatmaps: `reports/phase2_policy_{val,test}.png`.
+
+**`b` trajectories for the featured 20.** The list is still the **provisional** top 20 of `data/featured/ranking.csv`; it freezes on/after Nov 30 (D6).
+- Files: `reports/phase2_b_traj_featured_test.{png,csv}`, covering 2025-26, frozen seed 0 and fixed α.
+- Under the frozen policy, 12 of the 18 with 2025-26 decisions keep `b = 0` all season. The others move at most −0.15 (Gyökeres) and never go positive.
+- The featured-20 **metric** slice is not reported: it waits for the frozen list and will be computed from these saved predictions.
+
+**Test-season use (recorded).**
+- 2025-26 was used for Phase 2 **once**: `run_phase2.py final-test --confirm-final`, started 2026-11-27 13:21:55Z, finished 13:22:01Z.
+- This is separate from Phase 1's single use (12:31Z).
+- Configuration was read from `reports/phase2_config.json` (frozen at 13:20Z). Before the run, the final-only plotting code was rehearsed on validation data; no test labels were looked at.
+- `reports/phase2_test.md` now exists, and the script refuses to run again.
+- Nothing was changed after seeing the numbers. The only later analysis is the paired RL-vs-fixed table above, from saved predictions.
+
+**Seed spread** (frozen, test, h=1 Δlog loss vs c_b0 ×10⁻³): mean 2.03, sd 0.89, min 0.93, max 3.33. Online: mean 2.73, sd 0.48.
+
+**Conclusions.**
+1. **A time-varying player offset does not help this base model.**
+   - Fixed α and RL, frozen or online, are all worse than `b = 0` by ≈ 2–3 ×10⁻³ log loss on test, with CIs excluding 0.
+   - A likely reason: the base model already uses rolling xG/90, goals/90 and minutes. The evidence `e` re-counts the same recent form, so moving `b` toward it double-counts noise.
+2. **RL ≈ best fixed α.** Frozen RL is slightly better than fixed α on test (mean −0.20 ×10⁻³), but every seed's paired CI spans 0. On validation it was slightly worse.
+   - Its main learned behaviour is "mostly don't move" (α = 0 for 65–80% of test decisions). That is the right direction given conclusion 1, but not all the way to α = 0.
+3. **Online updating made things a bit worse** than frozen on both seasons (exploration and noisy updates).
+4. **Live recommendation:** keep `model_version = p1.c_pooled_lr.feat-v1.fit2526` with `b = 0`; do not switch to RL. The user decides.
+   - The more useful next step is a base-model feature for start probability: the slice results show the offset is mostly patching starters vs subs.
