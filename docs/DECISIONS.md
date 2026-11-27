@@ -4,6 +4,19 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 
 ---
 
+## D11 — Live forecast pipeline (2026-11-27)
+- **Gap-fill (user decision):** every finished GW (`finished` and `data_checked`) missing from the vaastav archive is fetched from FPL `element-summary/{id}` for all players, converted to `merged_gw.csv` columns (+ `code`), and merged by `audit_fpl_archive.py`, de-duplicated on (`code`, `fixture`) with the archive winning. Both audits are re-run. The job **refuses** to forecast if any audit fails or a finished fixture is still missing. Requests: generic UA, one at a time with a pause, responses cached per finished GW.
+- If football-data.co.uk lags, team-strength features are one round stale: logged as a warning in `runs.jsonl`, not a refusal.
+- **Issue time:** forecasts are issued before the next FPL deadline (real `deadline_time`, not the backtest proxy) for the next 3 GWs (h = 1–3), from rows with kickoff < deadline (re-asserted on live rows). All MID/FWD in `bootstrap-static` are forecast; the site shows the featured 20 (D6).
+- **Archive** `forecasts/archive.csv`, append-only: `issued_at` (UTC run time), `deadline` (the next deadline at issue time), `gw` (target GW), `horizon`, `code`, `element`, `fixture`, `p` (published), `p_base`, `b`, `model_version`. The canonical forecast for a fixture is the latest one issued before its deadline (D3). A run appends nothing if its predictions equal the latest issue for the same deadline and model.
+- **Live base model:** `p1.c_pooled_lr.feat-v1.fit2526` = Phase 1 model (c), same features and settings, refit on **every labelled row through 2025-26** (train + val + test; the test season had already been used). Its coefficients are frozen in `forecasts/models/`; runs load them, so GitHub Actions and the Mac publish identical numbers. Until the user approves the RL policy for live use: `p = p_base`, `b = 0`.
+- First real forecast: issued 2026-11-27T13:16:11Z, before the GW12 deadline (18:30Z): 1,137 rows (379 players × GW12–14), after the GW11 gap-fill (674 rows, 10 fixtures) passed both audits.
+- Reopen if: the user approves RL for live use (then `model_version` changes to a `p2.*` RL version and `b` becomes the agent's offset).
+
+## D10 — Project name: FootballFanalystic (2026-11-27)
+- The working name "Goalform" is retired. The project, site and GitHub repo are **FootballFanalystic**.
+- Renamed everywhere outside `data/` and `.venv/`: README, DATA_AUDIT, User-Agent strings, the Wikimedia contact env var (now `FOOTBALLFANALYSTIC_CONTACT`) and the launchd job (`com.footballfanalystic.fpl-snapshot`).
+
 ## D8 — Stack (2026-11-27)
 - Pipeline: Python + pandas + scikit-learn, writing JSON for the site.
 - RL: NumPy tabular Q-learning (no deep-RL framework).

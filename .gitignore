@@ -9,3 +9,9 @@ data/raw/football_data/
 data/processed/
 # Snapshots are irreplaceable but large (~0.2 MB each, ~0.5 GB/yr): back up outside git
 data/raw/fpl_snapshots/
+# Live-forecast inputs: reproducible (gap-fill, element-summary cache, fetch cache) or
+# point-in-time FPL copies (live_inputs: back up with the snapshots)
+data/raw/fpl_gapfill/
+data/raw/fpl_element_summary/
+data/raw/live_inputs/
+data/raw/.fetch_cache.json

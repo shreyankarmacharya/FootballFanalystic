@@ -37,7 +37,7 @@ MANIFEST = OUT_DIR / "manifest.jsonl"
 
 BASE = "https://fantasy.premierleague.com/api/"
 ENDPOINTS = ["bootstrap-static/", "fixtures/", "event-status/"]
-HEADERS = {"User-Agent": "goalform-research-snapshotter/0.1 (non-commercial)"}
+HEADERS = {"User-Agent": "FootballFanalystic-snapshotter/0.2 (non-commercial research)"}
 
 
 def utcnow() -> datetime:

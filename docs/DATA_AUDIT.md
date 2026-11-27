@@ -123,7 +123,7 @@ The final score in each row was cross-checked against football-data.co.uk, an in
 `scripts/fpl_snapshot.py` saves gzipped `bootstrap-static`, `fixtures` and `event-status` responses (about 210 KB per snapshot) under `data/raw/fpl_snapshots/YYYY/MM/DD/<UTC stamp>_*.json.gz`, plus a `manifest.jsonl` entry (sha256, current/next GW, deadline).
 - Verified 2026-11-27: run 1 (`--force`) saved at 11:51:43Z. Run 2 (no flag, 3 s later) correctly skipped ("not due"). Run 3 (`--force`) saved at 11:51:47Z. The first snapshot was taken **before the GW12 deadline (2026-11-27 18:30Z)**.
 - Cadence (the script decides; it's meant to run hourly): at least daily; every 3 h on deadline/match days; about every 50 min in the 3 h before a deadline. That works out to roughly 0.3–0.5 GB/yr. Snapshots are git-ignored but **can't be recreated, so back them up**.
-- Scheduling template: `scripts/launchd/com.goalform.fpl-snapshot.plist` (macOS LaunchAgent, hourly). The Mac has to be awake for it to run.
+- Scheduling template: `scripts/launchd/com.footballfanalystic.fpl-snapshot.plist` (macOS LaunchAgent, hourly). The Mac has to be awake for it to run.
 
 ## Not done in Phase 0
 - Understat: deferred until after launch (decision 1).

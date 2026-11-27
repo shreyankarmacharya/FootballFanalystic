@@ -22,6 +22,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 ARCHIVE = ROOT / "data" / "raw" / "fpl_archive"
+# Rows for finished GWs the vaastav archive has not published yet, fetched from the FPL
+# API element-summary/{id} by scripts/live_forecast.py (same columns + `code`).
+GAPFILL = ROOT / "data" / "raw" / "fpl_gapfill"
 OUT = ROOT / "data" / "processed"
 
 SEASONS = [f"{y}-{str(y + 1)[2:]}" for y in range(2016, 2027)]
@@ -62,12 +65,31 @@ def derive_team(df: pd.DataFrame) -> pd.Series:
     return pd.Series(team, index=df.index, dtype="Int64"), len(bad)
 
 
+def merge_gapfill(season: str, gw: pd.DataFrame, pr: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Append gap-fill rows, de-duplicated on (player code, fixture); the archive wins."""
+    path = GAPFILL / season / "merged_gw_gapfill.csv"
+    if not path.exists():
+        return gw, 0
+    gap = read_csv(path)
+    if gap.empty:
+        return gw, 0
+    arch_code = gw["element"].map(pr.set_index("id")["code"])
+    have = set(zip(arch_code, gw["fixture"]))
+    keep = [(c, f) not in have for c, f in zip(gap["code"], gap["fixture"])]
+    gap = gap[keep]
+    gap = gap.drop_duplicates(["code", "fixture"], keep="last")
+    print(f"  gap-fill: +{len(gap)} rows (rounds {sorted(gap['round'].unique().tolist())}) from {path.name}")
+    return pd.concat([gw, gap[[c for c in gap.columns if c in gw.columns or c == "code"]]],
+                     ignore_index=True), len(gap)
+
+
 def audit_season(season: str) -> tuple[pd.DataFrame | None, dict]:
     print(f"== {season}")
     sdir = ARCHIVE / season
     gw = read_csv(sdir / "merged_gw.csv")
     pr = read_csv(sdir / "players_raw.csv")
     r: dict = {"season": season, "rows_raw": len(gw)}
+    gw, r["gapfilled_rows"] = merge_gapfill(season, gw, pr)
 
     missing = [c for c in REQUIRED if c not in gw.columns]
     if missing:
@@ -82,7 +104,14 @@ def audit_season(season: str) -> tuple[pd.DataFrame | None, dict]:
 
     # --- persistent player code via players_raw ---
     code_map = pr.set_index("id")["code"]
-    gw["code"] = gw["element"].map(code_map).astype("Int64")
+    mapped = gw["element"].map(code_map)
+    if "code" in gw.columns:  # gap-fill rows carry their own code (players_raw may lag)
+        own = pd.to_numeric(gw["code"], errors="coerce")
+        clash = mapped.notna() & own.notna() & (mapped != own)
+        if clash.any():
+            fail(f"{season}: {int(clash.sum())} gap-fill rows whose code disagrees with players_raw")
+        mapped = mapped.fillna(own)
+    gw["code"] = mapped.astype("Int64")
     unjoined = int(gw["code"].isna().sum())
     r["code_join_pct"] = 100 * (1 - unjoined / len(gw))
     if unjoined:

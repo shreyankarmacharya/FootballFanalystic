@@ -1,0 +1,18 @@
+# Manual check: does the FPL API answer requests from GitHub-hosted runners?
+name: fpl-api-probe
+on:
+  workflow_dispatch: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe FPL endpoints
+        run: |
+          UA="FootballFanalystic/0.2 (non-commercial research; python-requests)"
+          for ep in bootstrap-static/ fixtures/ element-summary/1/; do
+            code=$(curl -s -o /tmp/out.json -w '%{http_code}' -A "$UA" "https://fantasy.premierleague.com/api/$ep")
+            bytes=$(wc -c < /tmp/out.json)
+            json=$(python3 -c "import json;json.load(open('/tmp/out.json'));print('valid JSON')" 2>/dev/null || echo "NOT JSON")
+            echo "$ep -> HTTP $code, $bytes bytes, $json"
+            sleep 2
+          done

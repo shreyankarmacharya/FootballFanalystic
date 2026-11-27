@@ -1,4 +1,4 @@
-# Goalform (working name)
+# FootballFanalystic
 
 Forecasts P(a Premier League MID/FWD scores ≥1 goal in a fixture | they play). Non-commercial, for fun and learning.
 
@@ -34,7 +34,29 @@ Raw downloads (`data/raw/fpl_archive/`, `data/raw/football_data/`) come from:
 .venv/bin/python scripts/evaluate.py my_preds.parquet --ref a_base_rate   # code, season, fixture, horizon, [model,] p
 ```
 
+## Live forecasts (Step 1 of Phase 2)
+| Script | Does |
+|---|---|
+| `scripts/fetch_raw.py` | Downloads the vaastav archive + football-data files (`--all` for a fresh clone); conditional GETs, generic UA |
+| `scripts/live_forecast.py` | Gap-fills finished GWs missing from the archive (FPL `element-summary/{id}`), re-runs both audits, refuses on incomplete data, builds point-in-time features at the next deadline and **appends** P(score \| plays) for every MID/FWD, h=1–3, to `forecasts/archive.csv` |
+
+- `forecasts/archive.csv` is append-only (`tests/test_archive.py` fails if a row committed at HEAD changed). Columns are documented in the `live_forecast.py` docstring and in DECISIONS D11.
+- `forecasts/runs.jsonl`: one provenance line per run (input hashes, gap-fill, refusals).
+- `forecasts/models/<model_version>.json`: the frozen live base model (coefficients), so every machine publishes the same numbers.
+- Scheduling: `.github/workflows/live-forecast.yml` (every 3 h; the commit is the independent timestamp), backup `scripts/launchd/com.footballfanalystic.live-forecast.plist`. `.github/workflows/fpl-api-probe.yml` checks the FPL API answers from Actions.
+
+```bash
+.venv/bin/python scripts/live_forecast.py --dry-run   # everything except the append
+.venv/bin/python scripts/live_forecast.py
+```
+
+## Phase 2 (RL belief-update agent, E2)
+| Script | Does |
+|---|---|
+| `scripts/rl.py` | Environment (decision timing, evidence, 81-cell state, reward) and tabular Q-learning |
+| `scripts/run_phase2.py` | `val` (tune on 2024-25, freeze `reports/phase2_config.json`) and the one-time `final-test --confirm-final` on 2025-26 |
+
 See `docs/DECISIONS.md`, `docs/DATA_AUDIT.md`, `docs/EXPERIMENTS.md`.
 
 ## Attribution
-Fantasy Premier League data © The Premier League. Historical FPL data: vaastav/Fantasy-Premier-League. Results: football-data.co.uk.
+Fantasy Premier League data © The Premier League (official FPL API, non-commercial use). Historical FPL data: vaastav/Fantasy-Premier-League. Results: football-data.co.uk.

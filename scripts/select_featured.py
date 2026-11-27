@@ -17,7 +17,7 @@ Hand check: in wiki_mapping.csv, set `override_title` to fix a wrong article,
 then `checked=yes` (and `checked_by`). Re-run `pageviews` after any override.
 
 Wikimedia asks API clients for a User-Agent with contact info:
-    --contact "<url or email>"   or env GOALFORM_CONTACT   (required for network steps)
+    --contact "<url or email>"   or env FOOTBALLFANALYSTIC_CONTACT   (required for network steps)
 """
 from __future__ import annotations
 
@@ -51,11 +51,11 @@ POS = {3: "MID", 4: "FWD"}
 
 
 def session(contact: str | None) -> requests.Session:
-    contact = contact or os.environ.get("GOALFORM_CONTACT")
+    contact = contact or os.environ.get("FOOTBALLFANALYSTIC_CONTACT")
     if not contact:
-        sys.exit("Wikimedia needs a User-Agent with contact info: pass --contact or set GOALFORM_CONTACT")
+        sys.exit("Wikimedia needs a User-Agent with contact info: pass --contact or set FOOTBALLFANALYSTIC_CONTACT")
     s = requests.Session()
-    s.headers["User-Agent"] = f"GoalformFeaturedSelect/0.1 ({contact}) python-requests"
+    s.headers["User-Agent"] = f"FootballFanalysticFeaturedSelect/0.1 ({contact}) python-requests"
     return s
 
 
