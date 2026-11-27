@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+logs/
+# Raw downloads are reproducible from scripts; snapshots are NOT (keep them backed up separately)
+data/raw/fpl_archive/
+data/raw/football_data/
+data/processed/
+# Snapshots are irreplaceable but large (~0.2 MB each, ~0.5 GB/yr): back up outside git
+data/raw/fpl_snapshots/
