@@ -17,6 +17,7 @@ import scipy.sparse as sp
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
+import features as F
 from features import FEATURE_COLS
 
 EPS = 1e-6
@@ -62,23 +63,51 @@ class ShrunkPlayerRate:
         return self._p(df, self.m)
 
 
-def design(df: pd.DataFrame) -> np.ndarray:
-    X = df[FEATURE_COLS].astype(float).copy()
-    X["xg90"] = np.log(X["xg90"])
-    X["goals90"] = np.log(X["goals90"])
+LOG_COLS = {"xg90", "goals90", "xg90_long", "goals90_long"}   # rates enter on the log scale
+
+
+def design(df: pd.DataFrame, cols=None) -> np.ndarray:
+    cols = list(FEATURE_COLS if cols is None else cols)
+    X = df[cols].astype(float).copy()
+    for c in cols:
+        if c in LOG_COLS:
+            X[c] = np.log(X[c])
     return X.to_numpy()
 
 
 class PooledLR:
+    """Logistic regression on standardised features. Defaults = Phase 1 model (c), feat-v1.
+    ``k_long`` (feat-v2 only): re-shrink the long-run rates with this many pseudo-90s first."""
     name = "c_pooled_lr"
 
+    def __init__(self, cols=None, name=None, k_long=None, C=1.0):
+        self.cols = list(FEATURE_COLS if cols is None else cols)
+        self.k_long = k_long
+        self.C = C
+        if name:
+            self.name = name
+
+    def _X(self, df):
+        if self.k_long is not None:
+            df = F.add_long(df.copy(), self.k_long)
+        return design(df, self.cols)
+
     def fit(self, df):
-        self.scaler = StandardScaler().fit(design(df))
-        self.lr = LogisticRegression(C=1.0, max_iter=2000).fit(self.scaler.transform(design(df)), df["y"])
+        X = self._X(df)
+        self.scaler = StandardScaler().fit(X)
+        self.lr = LogisticRegression(C=self.C, max_iter=2000).fit(self.scaler.transform(X), df["y"])
         return self
 
     def predict(self, df):
-        return self.lr.predict_proba(self.scaler.transform(design(df)))[:, 1]
+        return self.lr.predict_proba(self.scaler.transform(self._X(df)))[:, 1]
+
+
+def v2_short():
+    return PooledLR(F.FEATURE_COLS_V2_SHORT, "v2_short")
+
+
+def v2_long(k_long=F.K_LONG):
+    return PooledLR(F.FEATURE_COLS_V2_LONG, f"v2_long_k{k_long:g}", k_long=k_long)
 
 
 class PartialPoolingLR:

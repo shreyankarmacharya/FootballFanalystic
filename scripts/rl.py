@@ -32,7 +32,9 @@ Timing (what makes it leakage-free)
 State: 3x3x3x3 = 81 cells
   evidence count (prior appearances, cross-season via ``code``) x
   surprise vs the agent's OWN forecasts over the last W apps x
-  minutes trend x b bucket (down / near 0 / up).
+  a third, action-independent slot feature (``aux_col``) x b bucket (down / near 0 / up).
+  Phase 2 (D9): aux = minutes trend. Phase 2b (D13): aux = ROLE, the shrunk start rate
+  (bucket 0 = mostly sub, 1 = mixed, 2 = mostly starts; tertile edges of the training env).
 Surprise and b depend on past actions, so the next state depends on the action.
 """
 from __future__ import annotations
@@ -106,10 +108,11 @@ class Env:
         return np.clip(np.where(den > 0, num / np.maximum(den, EPS), 0.0), -E_CLIP, E_CLIP)
 
 
-def build_env(apps: pd.DataFrame, slots: pd.DataFrame, episode_seasons) -> Env:
+def build_env(apps: pd.DataFrame, slots: pd.DataFrame, episode_seasons, aux_col: str = "mins_trend") -> Env:
     """apps: one row per h=1 appearance: code, season, round, kickoff_time, deadline, y, xg, pb.
-    slots: one row per h=1 target (code, season, round, deadline, prior_apps, mins_trend), any minutes.
-    Episodes = (code, season) for season in episode_seasons.
+    slots: one row per h=1 target (code, season, round, deadline, prior_apps, <aux_col>), any minutes.
+    Episodes = (code, season) for season in episode_seasons. ``aux_col`` is the third state
+    feature (D9: mins_trend; D13: start_rate = role); it must be computed before the deadline.
     """
     apps = apps.sort_values(["kickoff_time", "code"]).reset_index(drop=True)
     seasons = sorted(set(apps["season"]) | set(slots["season"]))
@@ -121,7 +124,7 @@ def build_env(apps: pd.DataFrame, slots: pd.DataFrame, episode_seasons) -> Env:
     sl = (slots[slots["season"].isin(episode_seasons)]
           .groupby(["code", "season", "round"], as_index=False)
           .agg(deadline=("deadline", "first"), prior_apps=("prior_apps", "first"),
-               mins_trend=("mins_trend", "first"))
+               aux=(aux_col, "first"))
           .sort_values(["code", "season", "deadline"]).reset_index(drop=True))
     sl_dl = sl["deadline"].values.astype("datetime64[ns]").astype("int64")
     sl["dl_ns"] = sl_dl
@@ -145,7 +148,7 @@ def build_env(apps: pd.DataFrame, slots: pd.DataFrame, episode_seasons) -> Env:
             if new_apps:
                 w = ai[ak < d][-W_MAX:]
                 rows.append({"code": code, "season": season, "dl": d, "cnt": r.prior_apps,
-                             "trend": r.mins_trend, "win": w, "seg": list(seg_here)})
+                             "trend": r.aux, "win": w, "seg": list(seg_here)})
                 pending_seg = rows[-1]["seg"]
                 last_dl = d
             else:
@@ -191,7 +194,7 @@ def build_env(apps: pd.DataFrame, slots: pd.DataFrame, episode_seasons) -> Env:
               d_season=dec["season"].map(sid).to_numpy(), d_code=dec["code"].to_numpy(),
               d_cnt=cnt, d_trend=trend, d_win=d_win, d_seg=d_seg, d_prev=d_prev, d_next=d_next,
               batches=batches, n_episodes=int(ep.max()) + 1 if K else 0,
-              meta={"seasons": seasons, "decisions": dec})
+              meta={"seasons": seasons, "decisions": dec, "aux_col": aux_col})
     check_env_timing(env)
     return env
 
@@ -223,11 +226,21 @@ def check_env_timing(env: Env) -> None:
 class Bins:
     cnt: tuple
     surprise: tuple
-    trend: tuple
+    trend: tuple                  # edges of the third state feature (minutes trend or role)
+    aux_name: str = "minutes_trend"
 
     def to_dict(self):
         return {"evidence_count": list(self.cnt), "surprise": list(self.surprise),
-                "minutes_trend": list(self.trend), "b": [-B_NEAR0, B_NEAR0]}
+                self.aux_name: list(self.trend), "b": [-B_NEAR0, B_NEAR0]}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Bins":
+        aux = [k for k in d if k not in ("evidence_count", "surprise", "b")]
+        assert len(aux) == 1, d
+        return cls(tuple(d["evidence_count"]), tuple(d["surprise"]), tuple(d[aux[0]]), aux[0])
+
+
+AUX_NAMES = {"mins_trend": "minutes_trend", "start_rate": "role_start_rate"}
 
 
 def fit_bins(env: Env, W: int) -> Bins:
@@ -235,7 +248,7 @@ def fit_bins(env: Env, W: int) -> Bins:
     (where surprise = e), since the agent's own distribution doesn't exist before training."""
     q = [1 / 3, 2 / 3]
     return Bins(tuple(np.quantile(env.d_cnt, q)), tuple(np.quantile(env.e(W), q)),
-                tuple(np.quantile(env.d_trend, q)))
+                tuple(np.quantile(env.d_trend, q)), AUX_NAMES.get(env.meta.get("aux_col"), "minutes_trend"))
 
 
 def bucket(x, edges):

@@ -1,0 +1,82 @@
+state,evidence count,surprise,role,b,eval visits (frozen s0),greedy α s0,greedy α (median of seeds)
+0,low,low,mostly sub,down,184,0.05,0.05
+1,low,low,mostly sub,≈0,149,0.2,0.05
+2,low,low,mostly sub,up,0,0.2,0.2
+3,low,low,mixed,down,38,0.0,0.1
+4,low,low,mixed,≈0,151,0.0,0.0
+5,low,low,mixed,up,0,0.4,0.4
+6,low,low,mostly starts,down,8,0.0,0.05
+7,low,low,mostly starts,≈0,74,0.0,0.0
+8,low,low,mostly starts,up,0,0.4,0.4
+9,low,mid,mostly sub,down,170,0.0,0.05
+10,low,mid,mostly sub,≈0,113,0.0,0.0
+11,low,mid,mostly sub,up,0,0.2,0.2
+12,low,mid,mixed,down,88,0.4,0.05
+13,low,mid,mixed,≈0,206,0.0,0.0
+14,low,mid,mixed,up,0,0.4,0.2
+15,low,mid,mostly starts,down,9,0.05,0.05
+16,low,mid,mostly starts,≈0,123,0.0,0.0
+17,low,mid,mostly starts,up,0,0.1,0.4
+18,low,high,mostly sub,down,86,0.05,0.1
+19,low,high,mostly sub,≈0,166,0.0,0.0
+20,low,high,mostly sub,up,0,0.0,0.0
+21,low,high,mixed,down,88,0.1,0.4
+22,low,high,mixed,≈0,353,0.0,0.0
+23,low,high,mixed,up,0,0.0,0.0
+24,low,high,mostly starts,down,7,0.1,0.05
+25,low,high,mostly starts,≈0,153,0.0,0.0
+26,low,high,mostly starts,up,0,0.0,0.05
+27,mid,low,mostly sub,down,98,0.4,0.05
+28,mid,low,mostly sub,≈0,64,0.05,0.05
+29,mid,low,mostly sub,up,8,0.05,0.05
+30,mid,low,mixed,down,117,0.4,0.05
+31,mid,low,mixed,≈0,115,0.05,0.1
+32,mid,low,mixed,up,2,0.4,0.4
+33,mid,low,mostly starts,down,88,0.0,0.05
+34,mid,low,mostly starts,≈0,136,0.05,0.05
+35,mid,low,mostly starts,up,10,0.2,0.4
+36,mid,mid,mostly sub,down,115,0.05,0.05
+37,mid,mid,mostly sub,≈0,63,0.1,0.1
+38,mid,mid,mostly sub,up,6,0.1,0.1
+39,mid,mid,mixed,down,147,0.4,0.1
+40,mid,mid,mixed,≈0,200,0.0,0.0
+41,mid,mid,mixed,up,8,0.2,0.4
+42,mid,mid,mostly starts,down,79,0.4,0.1
+43,mid,mid,mostly starts,≈0,288,0.0,0.05
+44,mid,mid,mostly starts,up,24,0.05,0.2
+45,mid,high,mostly sub,down,72,0.2,0.2
+46,mid,high,mostly sub,≈0,53,0.05,0.05
+47,mid,high,mostly sub,up,17,0.0,0.0
+48,mid,high,mixed,down,131,0.2,0.2
+49,mid,high,mixed,≈0,196,0.0,0.0
+50,mid,high,mixed,up,24,0.0,0.0
+51,mid,high,mostly starts,down,48,0.4,0.2
+52,mid,high,mostly starts,≈0,291,0.0,0.0
+53,mid,high,mostly starts,up,47,0.0,0.0
+54,high,low,mostly sub,down,105,0.0,0.0
+55,high,low,mostly sub,≈0,64,0.05,0.4
+56,high,low,mostly sub,up,15,0.1,0.1
+57,high,low,mixed,down,113,0.4,0.2
+58,high,low,mixed,≈0,151,0.0,0.05
+59,high,low,mixed,up,17,0.4,0.4
+60,high,low,mostly starts,down,70,0.0,0.0
+61,high,low,mostly starts,≈0,165,0.0,0.0
+62,high,low,mostly starts,up,21,0.05,0.4
+63,high,mid,mostly sub,down,125,0.4,0.4
+64,high,mid,mostly sub,≈0,38,0.4,0.1
+65,high,mid,mostly sub,up,7,0.4,0.4
+66,high,mid,mixed,down,204,0.1,0.1
+67,high,mid,mixed,≈0,131,0.05,0.05
+68,high,mid,mixed,up,16,0.4,0.4
+69,high,mid,mostly starts,down,137,0.0,0.05
+70,high,mid,mostly starts,≈0,172,0.05,0.0
+71,high,mid,mostly starts,up,7,0.1,0.4
+72,high,high,mostly sub,down,74,0.2,0.2
+73,high,high,mostly sub,≈0,51,0.05,0.1
+74,high,high,mostly sub,up,20,0.1,0.05
+75,high,high,mixed,down,96,0.4,0.2
+76,high,high,mixed,≈0,169,0.0,0.05
+77,high,high,mixed,up,57,0.05,0.0
+78,high,high,mostly starts,down,57,0.1,0.2
+79,high,high,mostly starts,≈0,272,0.0,0.0
+80,high,high,mostly starts,up,24,0.0,0.0

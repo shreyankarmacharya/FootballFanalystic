@@ -4,6 +4,21 @@ One entry per experiment. Include the date, `model_version`, the data split (see
 
 ---
 
+## Mistakes and lessons
+
+Kept on purpose: the project is for learning, and the mistakes are part of the record. Newest last.
+
+### M1 — Double-counted recent form (Phase 2, found 2026-11-27)
+- **What happened.** The Phase 2 base model (pooled LR, `p1.c_pooled_lr.feat-v1`) already used *recent-form* features: shrunk xG/90 over the last 10 appearances, goals/90 over the last 20, minutes over the last 10 squad rows and a 3-vs-10 minutes trend. The RL agent's evidence `e` is "goals and xG over the last W = 3–8 appearances, compared with what the base model expected". Those are mostly the *same* appearances the base model had already looked at. So when the agent moved the offset `b` toward `e`, it was adding a second dose of recent form on top of the first. In plain words: the same hot streak was counted twice, and the second count was mostly noise.
+- **How it was found.** E2: every offset policy, fixed α and RL (frozen or online), was *worse* than leaving `b = 0`, by ≈ +2–3 ×10⁻³ log loss on 2025-26, with CIs excluding 0. The best the RL agent learned was "mostly don't move" (α = 0 for 65–80% of test decisions). The slices pointed at the second cause: the offset helped substitutes (whom the base model over-predicts) and hurt starters, so it was partly patching a start/sub problem rather than learning player form.
+- **What changes (Phase 2b, E3/E4, D13).**
+  1. Each signal gets **one owner**. A new long-run base model (`v2-long`) uses only long-run scoring rates (≈ last 38 appearances, heavily shrunk), plus team/opponent/home/position and playing-time features. It has **no short scoring-form windows**. The RL agent is then the *only* component reacting to recent scoring form.
+  2. The start/sub problem is fixed **in the base model**, where it belongs: expected minutes per appearance (last 10 appearances, shrunk) and an expected-xG-for-this-match feature, `λ = xG/90 × expected minutes/90 × team/opponent adjustment`, since P(goal) ≈ 1 − exp(−λ).
+  3. The RL state uses the player's **role** (mostly starts / mixed / mostly sub) instead of the minutes trend, so the agent can learn different step sizes for starters and subs.
+  4. **Lesson:** before stacking two learners, list what information each one sees. If both see the same inputs, the second one can only add noise or fix the first one's unrelated mistakes.
+
+---
+
 ## E1 — Pooling: none vs full vs partial, plus baselines (2026-11-27)
 
 **Question.** Does giving each player their own effect help, and how much should it be shrunk?

@@ -24,7 +24,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import features as F  # noqa: E402
 
-CHECK_COLS = F.FEATURE_COLS + ["prior_apps", "scored38", "apps38"]
+CHECK_COLS = F.FEATURE_COLS + F.V2_COLS + F.LONG_RAW_COLS + ["prior_apps", "scored38", "apps38"]
 KEY = ["code", "fixture", "season", "horizon"]
 
 
@@ -73,11 +73,12 @@ def test_provenance(base):
         used = base[c].notna()
         bad = base.loc[used, c] >= base.loc[used, "deadline"]
         assert not bad.any(), f"{c}: {int(bad.sum())} rows use data from at/after the deadline"
-    assert base[F.FEATURE_COLS].notna().all().all()
+    assert base[F.FEATURE_COLS + F.V2_COLS].notna().all().all()
+    assert np.isfinite(base[F.V2_COLS].to_numpy()).all()
 
 
 # One deadline per split, mid-season, plus a season opener (cross-season lookback).
-CUTOFFS = ["2023-02-04", "2024-01-13", "2024-08-16", "2025-03-08", "2026-02-07"]
+CUTOFFS = ["2023-02-04", "2024-01-13", "2024-08-16", "2025-03-08", "2026-02-07", "2026-10-03"]
 
 
 @pytest.mark.parametrize("day", CUTOFFS)
@@ -126,6 +127,18 @@ def test_brute_force_sample(inputs, base):
         rows = h.tail(F.N_ROWS)
         st = rows["starts"].where(rows["starts"].notna(), (rows["minutes"] >= 60).astype(float))
         sr = (st.sum() + F.K_START * pr["start"][r.position]) / (len(rows) + F.K_START)
+        # feat-v2: expected minutes per appearance (last 10 apps) and long-run rates (last 38 apps)
+        a10 = apps.tail(F.N_APPS_MINS)
+        em = (a10["minutes"].sum() + F.K_MINS * pr["mins_app"][r.position]) / (len(a10) + F.K_MINS)
+        a38 = apps.tail(F.N_APPS_LONG)
+        gl = (a38["goals_scored"].sum() + F.K_LONG * p) / (a38["minutes"].sum() / 90 + F.K_LONG)
+        x38 = apps[apps["expected_goals"].notna()].tail(F.N_APPS_LONG)
+        xl = (x38["expected_goals"].sum() + F.K_LONG * p) / (x38["minutes"].sum() / 90 + F.K_LONG)
+        assert np.isclose(r.exp_mins, em), (r.code, r.deadline)
+        assert np.isclose(r.goals90_long, gl), (r.code, r.deadline)
+        assert np.isclose(r.xg90_long, xl), (r.code, r.deadline)
+        lam = xg90 * em / 90 * np.exp(r.team_att + r.opp_def)
+        assert np.isclose(r.log_xg_match, np.log(lam)), (r.code, r.deadline)
         assert r.prior_apps == len(apps)
         assert np.isclose(r.goals90, g90), (r.code, r.deadline)
         assert np.isclose(r.xg90, xg90), (r.code, r.deadline)

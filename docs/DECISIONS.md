@@ -4,6 +4,16 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 
 ---
 
+## D12 — Reuse 2025-26 as the Phase 2b test season; retrain everything (user decision, 2026-11-27)
+- **Decision (the user's):** Phase 2b (base model v2 + redesigned RL, E3/E4) reuses 2025-26 as its test season, and every model is retrained from scratch. In the user's words: "This is a fun, learning, experimental project for me, not a scientific paper."
+- **Consequence, plainly:** the people designing Phase 2b have already seen 2025-26 results twice (Phase 1 at 12:31Z, Phase 2 at 13:21Z). The E2 finding that motivated the redesign (the offset hurts starters, helps subs) *came from* 2025-26. So the 2025-26 scores of Phase 2b may be optimistic: the design was nudged by that season. They are not a clean out-of-sample test.
+- **Mitigations:**
+  - Every 2025-26 number from Phase 2b is labelled **"2025-26, used as test 3 times"**.
+  - Phase 2b also reports an **untouched check on 2026-27** (forecastable rows with outcomes, GW1 onward, never used for evaluation before). Each 2026-27 row is evaluated at most once: `run_phase2b.py check-2627` records which gameweeks it has scored and only scores new ones. At the time of the first check only GW1–11 had outcomes; GW12 is scored separately once it is `data_checked`.
+  - Selection (features, W, γ, fixed α, online vs frozen, live seed) is done on **2024-25 validation only** and frozen in `reports/phase2b_config.json` before 2025-26 or 2026-27 is touched.
+- **Guard:** `run_phase2b.py final-test` refuses to run without `--confirm-reuse-test D12`. The ledger `reports/test_season_uses.json` records every use of 2025-26 (Phase 1, Phase 2, Phase 2b). The script refuses if the ledger already holds 3 uses: a **4th use needs a new decision** (a new D-number) and a code change, not a flag.
+- Reopen if: a fresh season is available as a clean test (2026-27 at season end).
+
 ## D11 — Live forecast pipeline (2026-11-27)
 - **Gap-fill (user decision):** every finished GW (`finished` and `data_checked`) missing from the vaastav archive is fetched from FPL `element-summary/{id}` for all players, converted to `merged_gw.csv` columns (+ `code`), and merged by `audit_fpl_archive.py`, de-duplicated on (`code`, `fixture`) with the archive winning. Both audits are re-run. The job **refuses** to forecast if any audit fails or a finished fixture is still missing. Requests: generic UA, one at a time with a pause, responses cached per finished GW.
 - If football-data.co.uk lags, team-strength features are one round stale: logged as a warning in `runs.jsonl`, not a refusal.

@@ -1,0 +1,63 @@
+{
+ "k_long": 5.0,
+ "fixed": {
+  "alpha": 0.05,
+  "W": 3
+ },
+ "rl": {
+  "W": 3,
+  "gamma": 0.8
+ },
+ "live": {
+  "mode": "frozen",
+  "seed": 0,
+  "why": "mean validation log loss at the chosen W/gamma over 5 seeds: frozen 0.33787, online 0.33803"
+ },
+ "selection_metric": "mean 2024-25 validation log loss over h=1..3 (RL: mean over 5 seeds, frozen policy)",
+ "chosen_at": "2026-11-27T14:20:31Z",
+ "constants": {
+  "alphas": [
+   0.0,
+   0.05,
+   0.1,
+   0.2,
+   0.4
+  ],
+  "b_clip": 1.5,
+  "e_clip": 1.5,
+  "b_near0": 0.1,
+  "passes": 50,
+  "lr": 0.05,
+  "eps": [
+   0.3,
+   0.05
+  ],
+  "eps_online": 0.05,
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "aux": "start_rate"
+ },
+ "k_long_grid": [
+  {
+   "k_long": 2.5,
+   "mean_logloss": 0.3351380146286566
+  },
+  {
+   "k_long": 5.0,
+   "mean_logloss": 0.33506751750882585
+  },
+  {
+   "k_long": 10.0,
+   "mean_logloss": 0.33526902200119774
+  },
+  {
+   "k_long": 20.0,
+   "mean_logloss": 0.3357658482896418
+  }
+ ]
+}

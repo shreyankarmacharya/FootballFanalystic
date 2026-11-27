@@ -17,17 +17,21 @@ Steps (each one refuses loudly rather than forecasting on incomplete data):
      any fixture of a finished GW is still missing from the player table.
   5. Build features with the Phase 1 builder, issued at the next FPL deadline, from rows
      with kickoff < deadline only (asserted again here).
-  6. Fit the base model (pooled LR, Phase 1 model c) per horizon on every labelled row
-     through 2025-26, predict, and APPEND to forecasts/archive.csv. Rows are never edited.
-     If the new predictions equal the latest ones already issued for this deadline
-     (same model, same rows, same p), nothing is appended (inputs unchanged).
+  6. Load the frozen live model (D14): base = v2-long (long-run rates + playing time,
+     feat-v2), fit on every labelled row through 2025-26; RL = the Phase 2b Q-table (E4).
+     The RL agent replays the 2026-27 season so far (decisions at each past GW deadline,
+     state from appearances with kickoff < deadline only) and then decides once more at the
+     next deadline. Published p = sigmoid(logit(p_base) + b). APPEND to forecasts/archive.csv;
+     rows are never edited. If the new predictions equal the latest ones already issued for
+     this deadline (same model, same rows, same p), nothing is appended (inputs unchanged).
   7. One provenance line per run in forecasts/runs.jsonl.
 
 Archive columns: issued_at (UTC, when this run issued), deadline (the next FPL deadline at
 issue time = the deadline the forecast is "before"), gw (target gameweek), horizon (gw -
 next gw + 1), code (persistent player id), element (2026-27 FPL id), fixture (FPL fixture
 id), p (published), p_base (base model), b (RL offset on the logit scale), model_version.
-Until the user approves the RL policy for live use, p = p_base and b = 0 (D9).
+Rows issued before the RL switch (model_version p1.*) have p = p_base and b = 0 (D11);
+from the switch on (D14) model_version is p2b.* and b is the agent's offset.
 """
 from __future__ import annotations
 
@@ -51,7 +55,8 @@ import audit_football_data  # noqa: E402
 import audit_fpl_archive  # noqa: E402
 import features as F  # noqa: E402
 import fetch_raw  # noqa: E402
-from models import FEATURES_VERSION, PooledLR, design  # noqa: E402
+import rl  # noqa: E402
+from models import FEATURES_VERSION, PooledLR, design, v2_long  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE_SEASON = "2026-27"
@@ -71,7 +76,8 @@ LOGS = ROOT / "logs"
 ARCHIVE_COLS = ["issued_at", "deadline", "gw", "horizon", "code", "element", "fixture",
                 "p", "p_base", "b", "model_version"]
 FIT_SPLITS = ("train", "val", "test")  # every labelled row: 2022-23 GW16 -> 2025-26
-BASE_MODEL_VERSION = f"p1.c_pooled_lr.{FEATURES_VERSION}.fit2526"
+BASE_MODEL_VERSION = f"p1.c_pooled_lr.{FEATURES_VERSION}.fit2526"   # live until the D14 switch
+LIVE_MODEL_VERSION = "p2b.rl_frozen.v2_long.feat-v2.fit2526"          # D14: RL on v2-long
 POS = {1: "GK", 2: "DEF", 3: "MID", 4: "FWD"}
 
 
@@ -329,16 +335,21 @@ def model_card(models: dict, hist: pd.DataFrame) -> dict:
 
 class CardModel:
     """Pooled LR rebuilt from its saved model card, so every machine (Mac, GitHub Actions)
-    publishes the identical model: p = sigmoid(b0 + w . (design(x) - mean) / scale)."""
+    publishes the identical model: p = sigmoid(b0 + w . (design(x) - mean) / scale).
+    cols/k_long: feat-v2 models (v2-long re-shrinks its long-run rates with k_long first)."""
 
-    def __init__(self, h: dict):
+    def __init__(self, h: dict, cols=None, k_long=None):
         self.b0 = h["intercept"]
         self.w = np.array(h["coef_std"])
         self.mu = np.array(h["scaler_mean"])
         self.sd = np.array(h["scaler_scale"])
+        self.cols = cols
+        self.k_long = k_long
 
     def predict(self, df):
-        z = (design(df) - self.mu) / self.sd
+        if self.k_long is not None:
+            df = F.add_long(df.copy(), self.k_long)
+        z = (design(df, self.cols) - self.mu) / self.sd
         return 1 / (1 + np.exp(-(self.b0 + z @ self.w)))
 
 
@@ -370,6 +381,74 @@ def load_or_fit_base(pf, tf, log, verify: bool = False) -> dict:
                              "(training data changed); bump the model version instead of reusing it")
         log("model: refit matches the saved card (atol 1e-4)")
     return {int(h): CardModel(v) for h, v in json.loads(path.read_text())["horizons"].items()}
+
+
+# ----------------------------------------------------------------------------
+# Live RL model (D14): v2-long base + frozen Q-table from run_phase2b.py live-card
+# ----------------------------------------------------------------------------
+
+def rl_card_path() -> Path:
+    return MODELS_DIR / f"{LIVE_MODEL_VERSION}.json"
+
+
+def load_rl_card(pf, tf, log, verify: bool = False) -> tuple[dict, dict]:
+    path = rl_card_path()
+    if not path.exists():
+        raise Refuse(f"{path.relative_to(ROOT)} missing: run `run_phase2b.py live-card` (D14)")
+    card = json.loads(path.read_text())
+    b = card["base"]
+    base = {int(h): CardModel(v, b["features"], b["k_long"]) for h, v in b["horizons"].items()}
+    if verify:  # refit v2-long on closed seasons; must reproduce the card
+        hist = F.build(pf, tf, seasons=F.TARGET_SEASONS[:-1])
+        tr = hist[hist["appeared"] & hist["split"].isin(FIT_SPLITS)]
+        for h, v in b["horizons"].items():
+            m = v2_long(b["k_long"]).fit(tr[tr["horizon"] == int(h)])
+            if not np.allclose(m.lr.coef_[0], v["coef_std"], atol=1e-4):
+                raise Refuse(f"{LIVE_MODEL_VERSION} h={h}: a refit no longer matches the card; bump the version")
+        log("model: v2-long refit matches the saved card (atol 1e-4)")
+    return card, base
+
+
+def rl_offsets(card: dict, base: dict, live: pd.DataFrame, pf: pd.DataFrame, tf: pd.DataFrame, log) -> tuple[np.ndarray, dict]:
+    """b for every live row: replay the agent over the live season so far, then decide at the
+    next deadline. Same environment code as the backtests (rl.build_env asserts the timing:
+    state from kickoff < deadline; rewards only from fixtures after the decision)."""
+    c = card["rl"]
+    # every target season, exactly like the backtest pool: a player's last W appearances can be
+    # seasons old (e.g. a promoted team's players whose last PL games were in 2023-24)
+    hist = F.build(pf, tf, seasons=F.TARGET_SEASONS)
+    h1 = hist[hist["horizon"] == 1]
+    ap = h1[h1["appeared"]]
+    apps = ap[["code", "season", "fixture", "round", "kickoff_time", "y"]].copy()
+    apps["pb"] = base[1].predict(ap)
+    xg = pf[["season", "fixture", "code", "expected_goals"]].rename(columns={"expected_goals": "xg"})
+    apps = apps.merge(xg, on=["season", "fixture", "code"], how="left")
+    deadline = live["deadline"].iloc[0]
+    if (apps["kickoff_time"] >= deadline).any():
+        raise Refuse("RL evidence pool has an appearance at/after the deadline")
+    cols = ["code", "season", "round", "deadline", "prior_apps", c["aux"]]
+    past = h1[h1["season"] == LIVE_SEASON][cols]
+    nxt = live[live["horizon"] == 1][cols]
+    if len(past) and (past["deadline"].max() >= deadline or nxt["round"].isin(past["round"]).any()):
+        raise Refuse("RL replay: a past slot is not before the next deadline")
+    env = rl.build_env(apps, pd.concat([past, nxt], ignore_index=True), [LIVE_SEASON], aux_col=c["aux"])
+    bins = rl.Bins.from_dict(c["bins"])
+    Q = np.array(c["Q"], float)
+    if c["mode"] == "frozen":
+        r = rl.simulate(env, c["W"], bins, "frozen", Q=Q.copy())
+    else:
+        r = rl.simulate(env, c["W"], bins, "online", Q=Q.copy(), eps=c["eps_online"], lr=c["lr"],
+                        gamma=c["gamma"], rng=np.random.default_rng(c["online_rng_seed"]))
+    b = rl.b_for_rows(env, r["b"], live)
+    now_dec = env.d_dl == pd.Timestamp(deadline).value
+    acts = r["action"][now_dec]
+    info = {"rl_mode": c["mode"], "rl_decisions_total": int(len(env.d_dl)), "rl_decisions_now": int(now_dec.sum()),
+            "rl_alpha_share_now": {f"{a:g}": round(float(x), 4) for a, x in
+                                   zip(rl.ALPHAS, np.bincount(acts, minlength=len(rl.ALPHAS)) / max(len(acts), 1))},
+            "b_mean": round(float(b.mean()), 4), "b_nonzero_share": round(float((np.abs(b) > 1e-9).mean()), 4)}
+    log(f"rl: replayed {info['rl_decisions_total']} decisions ({info['rl_decisions_now']} at this deadline); "
+        f"mean b {info['b_mean']:+.4f}, nonzero share {info['b_nonzero_share']:.3f}")
+    return b, info
 
 
 # ----------------------------------------------------------------------------
@@ -455,23 +534,25 @@ def run(dry_run: bool = False, skip_refresh: bool = False, verify: bool = False,
         rec.update(check_complete(fixtures, bootstrap, log))
 
         live, (pf, tf) = build_live(bootstrap, fixtures, nxt, now)
-        models = load_or_fit_base(pf, tf, log, verify)
+        card, models = load_rl_card(pf, tf, log, verify)
         parts = []
         for h, m in models.items():
             x = live[live["horizon"] == h]
             if len(x):
                 parts.append(x.assign(p_base=m.predict(x)))
         out = pd.concat(parts, ignore_index=True)
-        out["b"] = 0.0
-        out["p"] = out["p_base"]
+        b, rl_info = rl_offsets(card, models, out, pf, tf, log)
+        rec.update(rl_info)
+        out["b"] = np.clip(b, -rl.B_CLIP, rl.B_CLIP)
+        out["p"] = rl.sigmoid(rl.logit(out["p_base"].to_numpy()) + out["b"].to_numpy())
         new = pd.DataFrame({
             "issued_at": fmt_ts(now), "deadline": fmt_ts(out["deadline"].iloc[0]), "gw": out["round"].astype(int),
             "horizon": out["horizon"].astype(int), "code": out["code"].astype(int),
             "element": out["element"].astype(int), "fixture": out["fixture"].astype(int),
             "p": out["p"].round(6), "p_base": out["p_base"].round(6), "b": out["b"].round(6),
-            "model_version": BASE_MODEL_VERSION,
+            "model_version": LIVE_MODEL_VERSION,
         }).sort_values(["horizon", "gw", "fixture", "code"]).reset_index(drop=True)
-        rec.update({"model_version": BASE_MODEL_VERSION, "rows": len(new),
+        rec.update({"model_version": LIVE_MODEL_VERSION, "rows": len(new),
                     "players": int(new["code"].nunique()), "gws": sorted(new["gw"].unique().tolist())})
         arch = read_archive()
         remote = read_remote_archive(log) if backup else None

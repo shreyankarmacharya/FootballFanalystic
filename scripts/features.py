@@ -46,12 +46,31 @@ K_GOALS = 5.0         # pseudo-90s of prior for goals/90
 K_START = 3.0         # pseudo-rows of prior for start rate
 TEAM_HALFLIFE = 10.0  # team matches
 K_TEAM = 5.0          # pseudo-matches of prior for team strength
+# feat-v2 (Phase 2b, E3)
+N_APPS_MINS = 10      # last N appearances for expected minutes *when playing*
+K_MINS = 3.0          # pseudo-appearances of prior for expected minutes
+N_APPS_LONG = 38      # last N appearances for the long-run rates (v2-long)
+K_LONG = 10.0         # pseudo-90s of prior for the long-run rates (default; models can re-shrink)
 
 FEATURE_COLS = [
     "xg90", "goals90", "start_rate", "mins_avg", "mins_trend",
     "team_att", "team_att_sot", "opp_def", "opp_def_sot",
     "home", "is_fwd", "log_apps", "newcomer",
 ]
+# feat-v2 (Phase 2b, E3). Plain words:
+#   log_exp_mins      log(expected minutes per appearance / 90): last 10 *appearances*, shrunk
+#                     to the position's prior. Separates starters (~80') from subs (~20').
+#   log_xg_match      log(lambda), lambda = xG/90 x expected minutes/90 x team attack x opponent
+#                     defence ratios, i.e. the player's expected xG in this match; P(goal) ~ 1-exp(-lambda).
+#   *_long            the same rates over the last 38 appearances, shrunk much harder (K_LONG):
+#                     a player's long-run level, not his recent form.
+FEATURE_COLS_V2_SHORT = FEATURE_COLS + ["log_exp_mins", "log_xg_match"]
+FEATURE_COLS_V2_LONG = ["xg90_long", "goals90_long", "start_rate", "log_exp_mins", "log_xg_match_long",
+                        "team_att", "team_att_sot", "opp_def", "opp_def_sot",
+                        "home", "is_fwd", "log_apps", "newcomer"]
+# raw, unshrunk inputs kept so models can re-shrink the long-run rates with a tuned K
+LONG_RAW_COLS = ["x_xg38", "x_mins38", "a_goals38", "a_mins38", "g90_prior"]
+V2_COLS = ["exp_mins", "log_exp_mins", "log_xg_match", "xg90_long", "goals90_long", "log_xg_match_long"]
 KEY_COLS = ["code", "season", "fixture", "horizon"]
 
 
@@ -105,6 +124,7 @@ def priors(pf: pd.DataFrame, tf: pd.DataFrame) -> dict:
     g90 = (apps.groupby("position")["goals_scored"].sum()
            / apps.groupby("position")["minutes"].sum() * 90).to_dict()
     start = (old.assign(s=old["minutes"] >= 60).groupby("position")["s"].mean()).to_dict()
+    mins_app = apps.groupby("position")["minutes"].mean().to_dict()   # minutes per appearance
     oldt = tf[tf["season"].isin(PRIOR_SEASONS)]
     league_gf = float(pd.concat([oldt["FTHG"], oldt["FTAG"]]).mean())
     league_sot = float(pd.concat([oldt["HST"], oldt["AST"]]).mean())
@@ -113,7 +133,7 @@ def priors(pf: pd.DataFrame, tf: pd.DataFrame) -> dict:
     tm = tm[tm["season"].isin(PRIOR_SEASONS[1:])]
     first = tm[tm["spell_new_season"] & (tm["season_match_no"] < 19)]
     return {
-        "g90": g90, "start": start,
+        "g90": g90, "start": start, "mins_app": mins_app,
         "league_gf": league_gf, "league_sot": league_sot,
         "promo_gf": float(first["gf"].mean()), "promo_ga": float(first["ga"].mean()),
         "promo_sf": float(first["sf"].mean()), "promo_sa": float(first["sa"].mean()),
@@ -201,6 +221,11 @@ def player_states(pf: pd.DataFrame) -> dict[str, pd.DataFrame]:
     apps["a_scored38"] = scored.groupby(ap["code"]).rolling(N_APPS_RATE, min_periods=1).sum().values
     apps["a_n38"] = ga.cumcount().add(1).clip(upper=N_APPS_RATE).values
     apps["a_total"] = ga.cumcount().add(1).values
+    # feat-v2: minutes per appearance (last 10 apps) and long-run goals (last 38 apps)
+    apps["a_mins10"] = ga["minutes"].rolling(N_APPS_MINS, min_periods=1).sum().values
+    apps["a_n10"] = ga.cumcount().add(1).clip(upper=N_APPS_MINS).values
+    apps["a_goals38"] = ga["goals_scored"].rolling(N_APPS_LONG, min_periods=1).sum().values
+    apps["a_mins38"] = ga["minutes"].rolling(N_APPS_LONG, min_periods=1).sum().values
 
     # 3) appearances with real xG (2022-23 GW1-15 are NA -> never treated as xG observations)
     ax = ap[ap["expected_goals"].notna()]
@@ -208,6 +233,8 @@ def player_states(pf: pd.DataFrame) -> dict[str, pd.DataFrame]:
     xg = ax[["code", "kickoff_time"]].copy()
     xg["x_xg"] = gx["expected_goals"].rolling(N_APPS_XG, min_periods=1).sum().values
     xg["x_mins"] = gx["minutes"].rolling(N_APPS_XG, min_periods=1).sum().values
+    xg["x_xg38"] = gx["expected_goals"].rolling(N_APPS_LONG, min_periods=1).sum().values
+    xg["x_mins38"] = gx["minutes"].rolling(N_APPS_LONG, min_periods=1).sum().values
 
     out = {}
     for name, t in {"rows": rows, "apps": apps, "xg": xg}.items():
@@ -290,6 +317,14 @@ def finish(t: pd.DataFrame, pr: dict) -> pd.DataFrame:
     t["is_fwd"] = (pos == "FWD").astype(int)
     t["prior_apps"] = t["a_total"].fillna(0).astype(int)
     t["log_apps"] = np.log1p(t["prior_apps"])
+    # feat-v2
+    for c in ["x_xg38", "x_mins38", "a_goals38", "a_mins38", "a_mins10", "a_n10"]:
+        t[c] = t[c].fillna(0.0)
+    t["g90_prior"] = g90p
+    t["exp_mins"] = (t["a_mins10"] + K_MINS * pos.map(pr["mins_app"])) / (t["a_n10"] + K_MINS)
+    t["log_exp_mins"] = np.log(t["exp_mins"] / 90)
+    t["log_xg_match"] = np.log(t["xg90"]) + t["log_exp_mins"] + t["team_att"] + t["opp_def"]
+    add_long(t, K_LONG)
     # model (b) inputs
     t["scored38"] = t["a_scored38"].fillna(0)
     t["apps38"] = t["a_n38"].fillna(0)
@@ -300,10 +335,19 @@ def finish(t: pd.DataFrame, pr: dict) -> pd.DataFrame:
     t["split"] = split_of(t["season"], t["round"])
     keep = (["code", "name", "season", "fixture", "round", "kickoff_time", "horizon", "issue_round",
              "deadline", "position", "team", "opp", "split"]
-            + FEATURE_COLS + ["prior_apps", "scored38", "apps38", "appeared", "y", "minutes", "started"]
+            + FEATURE_COLS + V2_COLS + LONG_RAW_COLS
+            + ["prior_apps", "scored38", "apps38", "appeared", "y", "minutes", "started"]
             + ["rows_kickoff", "apps_kickoff", "xg_kickoff", "team_state_kickoff", "opp_state_kickoff",
                "season_start_kickoff_used"])
     return t[keep].sort_values(["season", "kickoff_time", "code", "horizon"]).reset_index(drop=True)
+
+
+def add_long(t: pd.DataFrame, k: float) -> pd.DataFrame:
+    """Long-run rates (last 38 apps) shrunk with k pseudo-90s of the position prior; in place."""
+    t["xg90_long"] = (t["x_xg38"] + k * t["g90_prior"]) / (t["x_mins38"] / 90 + k)
+    t["goals90_long"] = (t["a_goals38"] + k * t["g90_prior"]) / (t["a_mins38"] / 90 + k)
+    t["log_xg_match_long"] = np.log(t["xg90_long"]) + t["log_exp_mins"] + t["team_att"] + t["opp_def"]
+    return t
 
 
 def promoted_by_season(tf: pd.DataFrame) -> dict:

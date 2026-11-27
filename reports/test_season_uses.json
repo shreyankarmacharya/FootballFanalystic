@@ -1,0 +1,31 @@
+{
+ "season": "2025-26",
+ "note": "every evaluation that looked at 2025-26 outcomes (D5, D9, D12)",
+ "uses": [
+  {
+   "n": 1,
+   "phase": "1",
+   "command": "run_phase1.py final-test --sigma 0.3 --confirm-final",
+   "started": "2026-11-27T12:31Z",
+   "report": "reports/phase1_test.md"
+  },
+  {
+   "n": 2,
+   "phase": "2",
+   "command": "run_phase2.py final-test --confirm-final",
+   "started": "2026-11-27T13:21:55Z",
+   "finished": "2026-11-27T13:22:01Z",
+   "report": "reports/phase2_test.md"
+  },
+  {
+   "n": 3,
+   "phase": "2b",
+   "command": "run_phase2b.py final-test --confirm-reuse-test D12",
+   "override": "D12 (user decision: reuse 2025-26 for Phase 2b)",
+   "started": "2026-11-27T14:20:52Z",
+   "config_chosen_at": "2026-11-27T14:20:31Z",
+   "report": "reports/phase2b_test.md",
+   "finished": "2026-11-27T14:20:59Z"
+  }
+ ]
+}
