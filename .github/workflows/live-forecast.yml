@@ -5,10 +5,12 @@ name: live-forecast
 
 on:
   schedule:
-    # Every 3 h at :17. FPL deadlines are usually 11:00, 13:30 or 18:30 UTC; the script
+    # Hourly at :43. FPL deadlines are usually 11:00, 13:30 or 18:30 UTC; the script
     # only appends when its inputs changed (new finished GW, archive or results update),
-    # so extra runs cost nothing. GitHub may delay scheduled runs; that is why there are many.
-    - cron: "17 */3 * * *"
+    # so extra runs cost nothing. GitHub delays and drops scheduled runs (2 of the first 7
+    # three-hourly slots fired, 1.5-2 h late), so runs are hourly and the Mac also starts
+    # this workflow every 2 h via workflow_dispatch (scripts/launchd/com.footballfanalystic.dispatch.plist).
+    - cron: "43 * * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -40,6 +42,9 @@ jobs:
           key: raw-${{ github.run_id }}
           restore-keys: raw-
       - name: Download reproducible raw data (conditional GETs)
+        # A vaastav/football-data hiccup must not block the forecast: it then runs on the
+        # cached files (FPL gap-fill covers missing GWs; the audits still refuse bad data).
+        continue-on-error: true
         run: python scripts/fetch_raw.py --all
       - name: Forecast
         id: fc
