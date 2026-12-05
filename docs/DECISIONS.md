@@ -17,7 +17,7 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
   - This supports keeping C live and calling the supervised model the forecaster.
   - Only 2 gameweeks, so the CIs are not reliable.
 - **Featured 20 frozen** (D6), 2026-12-05T08:04Z, `data/featured/featured20.csv`. Window 2026-08-01..2026-11-29, pageviews fetched 08:03Z, top 40 hand-checked (one new entrant, Bruno Guimarães, checked 2026-12-05). The top 20 are the same players as the provisional list, in a slightly different order. Slice report: E5 "Featured-20 slice".
-- **Git history rewritten (2026-12-05):** every commit was rewritten and force-pushed to remove Claude co-author lines from the messages. File contents, authors and author/committer dates are unchanged, but all commit IDs changed. IDs cited in this log are the new ones, with the original in brackets. The originals stay in the user's local backup until it is deleted. GitHub's `pushed_at` times quoted in D14/D15 are from the original pushes, and the Actions run logs still record them.
+- **Git history rewritten (2026-12-05):** every commit was rewritten and force-pushed to remove Claude co-author lines from the messages. File contents, authors and author/committer dates are unchanged, but all commit IDs changed. IDs cited in this log are the new ones, with the original in brackets. GitHub's `pushed_at` times quoted in D14/D15 are from the original pushes, and the Actions run logs still record them.
 - **Reopen if:** after launch, untouched gameweeks show C clearly worse than b = 0, or a post-launch project revisits RL. A lower-variance reward is still the first candidate.
 
 ---
