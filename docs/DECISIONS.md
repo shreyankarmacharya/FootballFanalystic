@@ -17,6 +17,7 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
   - This supports keeping C live and calling the supervised model the forecaster.
   - Only 2 gameweeks, so the CIs are not reliable.
 - **Featured 20 frozen** (D6), 2026-12-05T08:04Z, `data/featured/featured20.csv`. Window 2026-08-01..2026-11-29, pageviews fetched 08:03Z, top 40 hand-checked (one new entrant, Bruno Guimarães, checked 2026-12-05). The top 20 are the same players as the provisional list, in a slightly different order. Slice report: E5 "Featured-20 slice".
+- **Git history rewritten (2026-12-05):** every commit was rewritten and force-pushed to remove Claude co-author lines from the messages. File contents, authors and author/committer dates are unchanged, but all commit IDs changed. IDs cited in this log are the new ones, with the original in brackets. The originals stay in the user's local backup until it is deleted. GitHub's `pushed_at` times quoted in D14/D15 are from the original pushes, and the Actions run logs still record them.
 - **Reopen if:** after launch, untouched gameweeks show C clearly worse than b = 0, or a post-launch project revisits RL. A lower-variance reward is still the first candidate.
 
 ---
@@ -68,10 +69,10 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
   - D14's card stays in `forecasts/models/` (archive provenance, replay test).
 - **Mac dry run** (2026-11-27T16:38:57Z, worktree): 1,137 rows (379 players × GW12–14), mean `b` −0.0049 and 10.8% of rows with `b ≠ 0`, against −0.155 and 79% for the live D14 issue.
 - **First issued forecast:**
-  - landed after the GW12 deadline (18:30Z), so GW12's canonical forecast stays the D14 one: `main` fast-forwarded to `78a56d7`, GitHub `pushed_at` 2026-11-27T18:36:41Z;
+  - landed after the GW12 deadline (18:30Z), so GW12's canonical forecast stays the D14 one: `main` fast-forwarded to `a1a98c2` (originally `78a56d7`), GitHub `pushed_at` 2026-11-27T18:36:41Z;
   - issued by GitHub Actions run 46050847235 (workflow_dispatch) at **2026-11-27T18:38:20Z**, for GW13–15 (GW13 deadline 2026-12-01T18:30Z);
   - 1,137 rows (379 players × GW13–15); mean `b` −0.0049, 10.8% of rows with `b ≠ 0`, 187 decisions at this deadline (α = 0 on 95.2% of them);
-  - committed as `2596a2f` at 18:38:27Z; GitHub `pushed_at` **2026-11-27T18:38:28Z**;
+  - committed as `0587f89` (originally `2596a2f`) at 18:38:27Z; GitHub `pushed_at` **2026-11-27T18:38:28Z**;
   - a Mac dry run from the main checkout at 18:37:12Z gave the same row count, GWs and `p` / `p_base` / `b` summary statistics.
 - Reopen if: a lower-variance reward is tried (deferred), or GW12+ (untouched) says the switch was wrong. Any new version is scored only on 2026-27 GWs that `phase2c_2627_ledger.json` has not scored.
 
@@ -89,7 +90,7 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 - **First RL-issued forecast:**
   - issued by GitHub Actions run 46015944482 at **2026-11-27T14:27:18Z**, before the GW12 deadline (18:30Z);
   - 1,137 rows (379 players × GW12–14); mean `b` −0.155, 79% of rows with `b ≠ 0`, 187 decisions at this deadline;
-  - committed as `d4cb629` at 14:27:28Z; GitHub `pushed_at` **2026-11-27T14:27:29Z**.
+  - committed as `ad2fbdf` (originally `d4cb629`) at 14:27:28Z; GitHub `pushed_at` **2026-11-27T14:27:29Z**.
 - **Known issue carried live:** the downward bias of the evidence signal (M3) lowers published probabilities by about 1 point on average.
 - Reopen if: the evidence signal is recentred (M3) or the user wants a different live model. Any change gets a new `model_version`, and its evaluation must use 2026-27 rows not yet scored (D12).
 
