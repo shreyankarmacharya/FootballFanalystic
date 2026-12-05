@@ -20,6 +20,17 @@
    "config_chosen_at": "2026-11-27T14:20:31Z",
    "report": "reports/phase2b_2627_gw1-11.md",
    "finished": "2026-11-27T14:21:59Z"
+  },
+  {
+   "n": 2,
+   "rounds": [
+    12,
+    13
+   ],
+   "started": "2026-12-05T07:35:41Z",
+   "config_chosen_at": "2026-11-27T14:20:31Z",
+   "report": "reports/phase2b_2627_gw12-13.md",
+   "finished": "2026-12-05T07:35:48Z"
   }
  ]
 }

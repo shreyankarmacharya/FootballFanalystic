@@ -628,6 +628,23 @@ The ex-post pattern from E2 is back: the offset helps ex-post subs and hurts ex-
 5. **Online vs frozen:** online is slightly worse on 2025-26 and 2026-27, as in E2.
 6. **Live:** per D14 the RL goes live anyway (frozen, seed 0). The evidence above says it will probably be slightly *worse* than the supervised model, by about 0.002 log loss, and will publish slightly lower probabilities on average.
 
+### 2026-27 GW12–13 check (2026-12-05, untouched rows)
+
+`run_phase2b.py check-2627 --through-gw 13`, 2026-12-05 07:35Z. The first and only Phase 2b scoring of GW12–13 (ledger check 2). Both GWs were `data_checked`. The features were rebuilt after the live gap-fill (`live_forecast.py --dry-run`; all 130 fixtures of GW1–13 present). Report: `reports/phase2b_2627_gw12-13.md`. 376 appearances per horizon.
+
+**Caveat:** the bootstrap resamples gameweeks, and there are only 2 here. The CIs are therefore too narrow to mean much. Read the point estimates and seed counts, not the intervals.
+
+| Δlog loss ×10⁻³ (mean over 5 seeds; seed range) | h=1 | h=2 | h=3 |
+|---|---|---|---|
+| RL frozen vs v2_short (headline) | +1.31 [−1.94, +3.18] | +0.20 [−2.77, +2.28] | +0.40 [−3.54, +3.19] |
+| RL frozen vs v2_long b=0 | +2.48 [−0.77, +4.35] | +5.88 [+2.91, +7.96] | +6.14 [+2.20, +8.92] |
+| RL frozen vs best fixed α | −3.94 | −1.64 | −0.90 |
+| v2_long b=0 vs v2_short (supervised) | −1.17 | −5.68 | −5.74 |
+
+- Same picture as GW1–11. RL frozen is not better than v2_short, and it is worse than its own base (v2_long b=0) at every horizon. At h=2–3 all 5 seeds' CIs are above 0.
+- The slices repeat the E4 pattern. Subs are better (−7.2 at h=1) and starters worse (+8.3). The agent moves subs and that pays a little, but starters lose more.
+- The live D14 card is seed 0. The card's Q-table equals this run's seed 0 (checked by the script).
+
 
 ---
 
@@ -774,3 +791,36 @@ C's only real moves are in the "mixed" role: mean α there is 0.003, against 0.0
 3. **The agent "learned to stop acting on noise", and that is all.** C ≈ v2_long b = 0 on both seasons: +0.03 on val, +0.16 on 2026-27 at h=1, CIs spanning 0. There is still no evidence that recent form, measured this way, adds signal beyond the long-run base. RL does not beat supervised: C vs v2_short is −0.65 on val and +1.17 on 2026-27 at h=1, both within noise.
 4. **Pre-registered criteria were met on validation, so per the user's decision C replaces the live card,** pending the user's OK to commit and push. The 2026-27 "seen once" result does not support "better than the current live model". It is +0.6 to +1.3 worse than E4 seed 0, within noise, because that seed got lucky. What the switch does buy: live forecasts stop drifting about 1 point low (mean b −0.005 instead of −0.155), and seed luck stops deciding the published numbers.
 5. **Next honest test:** GW12+ of 2026-27 is untouched. `run_phase2c.py check-2627 --through-gw 12` scores it once, when GW12 is `data_checked`.
+
+### 2026-27 GW12–13 check (2026-12-05, untouched rows)
+
+`run_phase2c.py check-2627 --through-gw 13`, started 07:35:49Z, finished 07:36:17Z. The first and only Phase 2c scoring of GW12–13 (ledger check 2). The data is as in E4's GW12–13 check. Report: `reports/phase2c_2627_gw12-13.md`. Same caveat: only 2 gameweeks, so the CIs are too narrow to trust.
+
+| Δlog loss ×10⁻³, chosen C (W=8, γ=0.95, frozen; 5-seed mean, seed range) | h=1 | h=2 | h=3 |
+|---|---|---|---|
+| vs v2_long b=0 | −0.58 [−1.56, −0.10] | −0.26 [−0.87, +0.30] | −0.00 [−0.40, +0.64] |
+| vs v2_short | −1.75 | −5.94 | −5.74 |
+| vs D14 live (E4 seed 0) | −4.93 | −8.22 | −8.93 |
+| vs best fixed α (centred) | −6.17 | −6.81 | −6.09 |
+
+- On untouched data, C ≈ v2_long b=0 again (within ±0.6 ×10⁻³). It is clearly better than the old live card, E4 seed 0, at every horizon. That is the opposite of GW1–11 (seen once), where E4 seed 0 had been lucky. The D15 switch was right on fresh data, for the reason E5 gave: C barely moves b.
+- Arms A, B and e4 are all worse than b=0 (+1.2 to +6.1 at h=1–3). Online C is +0.7 to +1.0 worse than b=0 (frozen C is −0.6 to 0.0).
+- Chosen config, seed 0, scored rows: mean b −0.0073; b ≠ 0 on 14.3% of rows. The live card's Q equals this run's seed 0.
+- The beat over v2_short comes from the long-run base (v2_long b=0 vs v2_short: −1.2 / −5.7 / −5.7), not from RL.
+
+### Featured-20 slice (frozen list, 2026-12-05)
+
+`scripts/report_featured.py` re-slices the already-scored predictions (GW1–11 from the first check, GW12–13 from the second) on the frozen featured 20 (`data/featured/featured20.csv`, D6). Nothing is refit or newly scored. Outputs: `reports/featured20_2627.md`, `featured20_2627_metrics.csv`, `featured20_2627_players.csv`, `featured20_2627_players.png`, `featured20_2627_reliability.png`.
+
+GW1–13 combined (13 gameweeks), h=1:
+
+| slice | n | observed rate | mean p, live C | C vs v2_long b=0 | v2_short vs v2_long b=0 | base rate vs v2_long b=0 |
+|---|---|---|---|---|---|---|
+| all MID/FWD | 2,398 | 0.113 | 0.110 | −0.09 [−0.20, −0.00] | −0.66 [−4.46, +3.46] | +28.2 |
+| featured 20 | 213 | 0.230 | 0.178 | −0.08 [−0.71, +0.59] | +11.1 [−1.0, +25.1] | +68.4 |
+
+- **The model under-predicts the featured 20:** 49 scoring games against 37.9 expected (sum of p) at h=1. The calibration plot shows the featured points sitting above the diagonal in most bins, and the CIs are wide.
+  - A plausible reason, not tested: popularity is not random. Players who are scoring get more pageviews (Haaland 9 vs 5.7 expected, Isak 6 vs 3.9), and the Aug 1 – Nov 29 window overlaps the evaluation window. So selecting on popularity partly selects on outcomes after the fact.
+  - The site should say this plainly: the featured slice is an easy-to-read sample, not a fair test.
+- Across all players the live configuration is well calibrated (observed 0.113 vs mean p 0.110 at h=1).
+- On the featured slice, v2_long beats v2_short by more than on all players (+11 at h=1, +16 at h=2). Long-run quality matters most for the best players.

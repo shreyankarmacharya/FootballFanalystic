@@ -22,6 +22,18 @@
    "selected_at": "2026-11-27T16:35:22Z",
    "report": "reports/phase2c_2627_gw1-11.md",
    "finished": "2026-11-27T16:36:39Z"
+  },
+  {
+   "n": 2,
+   "rounds": [
+    12,
+    13
+   ],
+   "label": "2026-27 GW12\u201313, untouched",
+   "started": "2026-12-05T07:35:49Z",
+   "selected_at": "2026-11-27T16:35:22Z",
+   "report": "reports/phase2c_2627_gw12-13.md",
+   "finished": "2026-12-05T07:36:17Z"
   }
  ]
 }

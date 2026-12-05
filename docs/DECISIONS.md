@@ -4,6 +4,23 @@ Newest first. Each entry gives the decision, the date, why, and what would reope
 
 ---
 
+## D16 — The supervised model is the forecaster; RL stays live as an honest experiment; no more RL work before launch (decided 2026-11-27, recorded 2026-12-05)
+- **Decision (user, 2026-11-27, after E5):**
+  1. **On the site, the supervised long-run model (v2_long) is presented as the forecaster.** It is the part that beats the baselines: v2_long b=0 vs v2_short is −1.2 / −5.7 / −5.7 ×10⁻³ log loss on untouched 2026-27 GW12–13 at h=1/2/3.
+  2. **The Phase 2c agent (D15 card) stays live, unchanged.** RL still touches the published numbers (`p = sigmoid(logit p_base + b)`), so it is the honest experiment. It learned to almost never move b (α = 0 on ~95% of live decisions, mean b ≈ −0.005).
+  3. **No more RL build work before launch.** That includes no lower-variance reward and no new state or arms. The learnings go into `docs/LEARNINGS.md` in the user's own voice.
+- **Why:** the agent's action doesn't change the world, and every α's outcome is revealed afterwards. That is full information, so the problem is supervised learning in disguise. E2, E4 and E5 all find that RL ≈ or worse than b = 0: recent form, measured this way, is mostly noise.
+- **Evidence since the decision (2026-12-05, untouched GW12–13, E4/E5 checks):**
+  - C vs v2_long b=0: −0.58 / −0.26 / −0.00.
+  - C vs the old D14 card: −4.9 / −8.2 / −8.9.
+  - E4 RL vs b=0: +2.5 / +5.9 / +6.1.
+  - This supports keeping C live and calling the supervised model the forecaster.
+  - Only 2 gameweeks, so the CIs are not reliable.
+- **Featured 20 frozen** (D6), 2026-12-05T08:04Z, `data/featured/featured20.csv`. Window 2026-08-01..2026-11-29, pageviews fetched 08:03Z, top 40 hand-checked (one new entrant, Bruno Guimarães, checked 2026-12-05). The top 20 are the same players as the provisional list, in a slightly different order. Slice report: E5 "Featured-20 slice".
+- **Reopen if:** after launch, untouched gameweeks show C clearly worse than b = 0, or a post-launch project revisits RL. A lower-variance reward is still the first candidate.
+
+---
+
 ## D15 — Phase 2c: centred evidence + double Q-learning; live switch on pre-registered criteria (2026-11-27; supersedes D14 once pushed)
 - **User decisions (Phase 2c brief, 2026-11-27):**
   1. Scope = the M3 fix (centred evidence) + double Q-learning. A lower-variance reward is deferred.
