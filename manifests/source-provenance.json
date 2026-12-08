@@ -1,0 +1,85 @@
+{
+  "repository": "https://github.com/hudl/open-data",
+  "source_revision": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "raw_base_url": "https://raw.githubusercontent.com/hudl/open-data/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb/",
+  "inventory_url": "https://api.github.com/repos/hudl/open-data/git/trees/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb?recursive=1",
+  "inventory_available": true,
+  "competition_id": 11,
+  "team_id": 217,
+  "messi_player_id": 5503,
+  "seasons": [
+    {
+      "season_id": 37,
+      "season_name": "2004/2005"
+    },
+    {
+      "season_id": 38,
+      "season_name": "2005/2006"
+    },
+    {
+      "season_id": 39,
+      "season_name": "2006/2007"
+    },
+    {
+      "season_id": 40,
+      "season_name": "2007/2008"
+    },
+    {
+      "season_id": 41,
+      "season_name": "2008/2009"
+    },
+    {
+      "season_id": 21,
+      "season_name": "2009/2010"
+    },
+    {
+      "season_id": 22,
+      "season_name": "2010/2011"
+    },
+    {
+      "season_id": 23,
+      "season_name": "2011/2012"
+    },
+    {
+      "season_id": 24,
+      "season_name": "2012/2013"
+    },
+    {
+      "season_id": 25,
+      "season_name": "2013/2014"
+    },
+    {
+      "season_id": 26,
+      "season_name": "2014/2015"
+    },
+    {
+      "season_id": 27,
+      "season_name": "2015/2016"
+    },
+    {
+      "season_id": 2,
+      "season_name": "2016/2017"
+    },
+    {
+      "season_id": 1,
+      "season_name": "2017/2018"
+    },
+    {
+      "season_id": 4,
+      "season_name": "2018/2019"
+    },
+    {
+      "season_id": 42,
+      "season_name": "2019/2020"
+    },
+    {
+      "season_id": 90,
+      "season_name": "2020/2021"
+    }
+  ],
+  "selected_fixture_count": 524,
+  "duplicate_selected_ids_or_fixtures": 0,
+  "selection": "Barcelona home or away; all selected fixtures retained regardless of Messi participation",
+  "raw_inputs_preserved": true,
+  "updated_at_utc": "2026-11-27T15:56:34+00:00"
+}

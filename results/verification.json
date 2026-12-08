@@ -1,0 +1,123 @@
+{
+  "summary": {
+    "all_passed": true,
+    "n_runs_checked": 21,
+    "largest_difference_pct": 3.494982081519993e-13,
+    "largest_difference_any_reshuffle_pct": 3.4638958368304884e-13
+  },
+  "details": {
+    "main": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.6919798895287386e-13,
+      "pass": true,
+      "max_abs_difference_any_reshuffle_pct": 3.0375701953744283e-13
+    },
+    "bar_dribble_led": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 2.0872192862952943e-14,
+      "pass": true,
+      "max_abs_difference_any_reshuffle_pct": 7.815970093361102e-14
+    },
+    "bar_other": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.0708101072509635e-13,
+      "pass": true,
+      "max_abs_difference_any_reshuffle_pct": 3.4638958368304884e-13
+    },
+    "without_70284": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 8.260059303211165e-14,
+      "pass": true
+    },
+    "without_adjustments": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.4921397450962104e-13,
+      "pass": true
+    },
+    "including_set_pieces": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.625227730173151e-13,
+      "pass": true
+    },
+    "without_2006/2007": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.6786572132332367e-13,
+      "pass": true
+    },
+    "without_2007/2008": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.1501910535116622e-13,
+      "pass": true
+    },
+    "without_2008/2009": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.0080825063596421e-13,
+      "pass": true
+    },
+    "without_2009/2010": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 6.750155989720952e-14,
+      "pass": true
+    },
+    "without_2010/2011": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 7.194245199571014e-14,
+      "pass": true
+    },
+    "without_2011/2012": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.2234657731369225e-13,
+      "pass": true
+    },
+    "without_2012/2013": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.616484723854228e-13,
+      "pass": true
+    },
+    "without_2013/2014": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 8.43769498715119e-14,
+      "pass": true
+    },
+    "without_2014/2015": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 5.950795411990839e-14,
+      "pass": true
+    },
+    "without_2015/2016": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.2212453270876722e-13,
+      "pass": true
+    },
+    "without_2016/2017": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 2.9198865547641617e-13,
+      "pass": true
+    },
+    "without_2017/2018": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 1.616484723854228e-13,
+      "pass": true
+    },
+    "without_2018/2019": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 3.494982081519993e-13,
+      "pass": true
+    },
+    "without_2019/2020": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 7.993605777301127e-14,
+      "pass": true
+    },
+    "without_2020/2021": {
+      "n_refits": 10000,
+      "max_abs_difference_pct": 2.5623947408348613e-13,
+      "pass": true
+    },
+    "data": {
+      "max_parts_vs_total_gap_per_match": 0.0,
+      "inputs_unchanged_since_run": true,
+      "pass": true
+    }
+  }
+}

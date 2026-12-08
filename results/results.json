@@ -1,0 +1,300 @@
+{
+  "provenance": {
+    "inputs_sha256": {
+      "data/processed/matches.csv": "595d2fdfdc90a7f9248efc3f7ffa4a8ba9d6f82c36774ee25eb1a4fc66afc3be",
+      "manifests/exposure_overrides.csv": "a1f432612490d3c7c39d75e47d3957a9ce00c56484656fdd914f74467632ff71",
+      "data/measures/messi_match_measures.csv": "61cd3310ef5f755e1e57ccac4e9580e55c2741d357f31e16f629fc83b9c44544",
+      "data/opponent-strength/match_opponent_strength.csv": "aca1c957fb538073876164955ba32a6fb4c7ee5bc2f358c6f587e128cb3e688e"
+    },
+    "sample_sha256": "8739ecb1c9e79908a55735424c527f76f13637322c90214fbaef5404a129e59f",
+    "scripts": {
+      "sample": "scripts/analysis/build_sample.py",
+      "all results": "scripts/analysis/run_analysis.py (functions in model.py)",
+      "verification": "scripts/analysis/verify.py"
+    },
+    "numpy": "2.5.5",
+    "pandas": "3.1.1"
+  },
+  "settings": {
+    "n_reshuffles": 10000,
+    "seed": 20261129,
+    "percentiles": [
+      2.5,
+      97.5
+    ],
+    "per_dribbles_per90": 2,
+    "threshold_pct": 10.0,
+    "min_minutes": 60,
+    "n_luck_lines": 100
+  },
+  "sample": {
+    "matches_in_15_seasons": 495,
+    "starts": 452,
+    "starts_60plus_minutes": 442,
+    "starts_under_60_minutes": 10,
+    "expected": 442,
+    "n_seasons": 15,
+    "home_matches": 222,
+    "away_matches": 220,
+    "per_season": {
+      "2006/2007": 22,
+      "2007/2008": 20,
+      "2008/2009": 27,
+      "2009/2010": 30,
+      "2010/2011": 31,
+      "2011/2012": 36,
+      "2012/2013": 28,
+      "2013/2014": 27,
+      "2014/2015": 37,
+      "2015/2016": 29,
+      "2016/2017": 31,
+      "2017/2018": 32,
+      "2018/2019": 28,
+      "2019/2020": 31,
+      "2020/2021": 33
+    },
+    "override_match_minutes": 67.98808333333334,
+    "minutes_min": 61.43483333333333,
+    "minutes_max": 103.3403
+  },
+  "main": {
+    "n_matches": 442,
+    "b": 0.0018435639675109393,
+    "normal": 0.2058353819516118,
+    "answer_pct": 1.7912993869482827,
+    "range_low_pct": -4.451266668316978,
+    "range_high_pct": 8.340342053585658,
+    "verdict": "too small to matter"
+  },
+  "checks": {
+    "without_70284": {
+      "n_matches": 441,
+      "b": 0.0018436846823691882,
+      "normal": 0.2060922318021914,
+      "answer_pct": 1.789184062152103,
+      "range_low_pct": -4.5486130150010755,
+      "range_high_pct": 8.24633757030328,
+      "verdict": "too small to matter"
+    },
+    "without_adjustments": {
+      "n_matches": 442,
+      "b": 0.002390483962787765,
+      "normal": 0.2058353819516118,
+      "answer_pct": 2.3227143362065177,
+      "range_low_pct": -4.1269019432076846,
+      "range_high_pct": 9.062258480409197,
+      "verdict": "too small to matter"
+    },
+    "including_set_pieces": {
+      "n_matches": 442,
+      "b": -0.00013968920815113324,
+      "normal": 0.29506832030040303,
+      "answer_pct": -0.09468261994979231,
+      "range_low_pct": -5.418669497040889,
+      "range_high_pct": 5.326614184658158,
+      "verdict": "too small to matter"
+    }
+  },
+  "leave_one_season_out": {
+    "2006/2007": {
+      "n_matches": 420,
+      "b": 0.0026262075707057506,
+      "normal": 0.20768373972119925,
+      "answer_pct": 2.529044954825302,
+      "range_low_pct": -4.038206531193335,
+      "range_high_pct": 9.163374007022568,
+      "verdict": "too small to matter"
+    },
+    "2007/2008": {
+      "n_matches": 422,
+      "b": 0.0011383560823352043,
+      "normal": 0.20596153293979635,
+      "answer_pct": 1.1054064961421235,
+      "range_low_pct": -5.89795924815932,
+      "range_high_pct": 8.066009675914392,
+      "verdict": "too small to matter"
+    },
+    "2008/2009": {
+      "n_matches": 415,
+      "b": 0.0005564558902078528,
+      "normal": 0.20257892191637358,
+      "answer_pct": 0.5493719533541233,
+      "range_low_pct": -6.085264887751088,
+      "range_high_pct": 7.234026712827468,
+      "verdict": "too small to matter"
+    },
+    "2009/2010": {
+      "n_matches": 412,
+      "b": 0.003887459366703127,
+      "normal": 0.20893240316859812,
+      "answer_pct": 3.7212603767986527,
+      "range_low_pct": -3.296428396147291,
+      "range_high_pct": 10.97904905483402,
+      "verdict": "can't tell"
+    },
+    "2010/2011": {
+      "n_matches": 411,
+      "b": 0.0018862353041537866,
+      "normal": 0.20901313616611572,
+      "answer_pct": 1.804896418237252,
+      "range_low_pct": -5.0642140987387965,
+      "range_high_pct": 8.625773269580845,
+      "verdict": "too small to matter"
+    },
+    "2011/2012": {
+      "n_matches": 406,
+      "b": 0.001244442821131381,
+      "normal": 0.20735403337159486,
+      "answer_pct": 1.200307320669515,
+      "range_low_pct": -5.640127244987381,
+      "range_high_pct": 8.254233153996083,
+      "verdict": "too small to matter"
+    },
+    "2012/2013": {
+      "n_matches": 414,
+      "b": 0.0014497790417516932,
+      "normal": 0.21227515863324511,
+      "answer_pct": 1.3659431947536782,
+      "range_low_pct": -4.943745902025347,
+      "range_high_pct": 8.062067833866458,
+      "verdict": "too small to matter"
+    },
+    "2013/2014": {
+      "n_matches": 415,
+      "b": 0.002112893837603501,
+      "normal": 0.20837473430527806,
+      "answer_pct": 2.027975075431189,
+      "range_low_pct": -4.5218597938396625,
+      "range_high_pct": 8.745128499246873,
+      "verdict": "too small to matter"
+    },
+    "2014/2015": {
+      "n_matches": 405,
+      "b": 0.0024366318208619065,
+      "normal": 0.2056945348842841,
+      "answer_pct": 2.369175070434091,
+      "range_low_pct": -4.323846225187323,
+      "range_high_pct": 9.228691243022832,
+      "verdict": "too small to matter"
+    },
+    "2015/2016": {
+      "n_matches": 413,
+      "b": 0.0016448062208070935,
+      "normal": 0.2019353085500996,
+      "answer_pct": 1.629042719291482,
+      "range_low_pct": -4.828961727080518,
+      "range_high_pct": 8.184323213506321,
+      "verdict": "too small to matter"
+    },
+    "2016/2017": {
+      "n_matches": 411,
+      "b": 0.0007158487294896589,
+      "normal": 0.20115455893529316,
+      "answer_pct": 0.7117400006031493,
+      "range_low_pct": -5.582002823220998,
+      "range_high_pct": 7.264045196091282,
+      "verdict": "too small to matter"
+    },
+    "2017/2018": {
+      "n_matches": 410,
+      "b": 0.002479033458022617,
+      "normal": 0.2007808223991783,
+      "answer_pct": 2.46939267246747,
+      "range_low_pct": -3.9828002645460465,
+      "range_high_pct": 9.145460927308664,
+      "verdict": "too small to matter"
+    },
+    "2018/2019": {
+      "n_matches": 414,
+      "b": 0.0030221974342131185,
+      "normal": 0.20175457154317852,
+      "answer_pct": 2.995914700813927,
+      "range_low_pct": -3.2818715985641873,
+      "range_high_pct": 9.595114525335669,
+      "verdict": "too small to matter"
+    },
+    "2019/2020": {
+      "n_matches": 411,
+      "b": 0.0011059007095331015,
+      "normal": 0.20065512710905564,
+      "answer_pct": 1.1022900091977683,
+      "range_low_pct": -5.413005283949676,
+      "range_high_pct": 7.888121753307595,
+      "verdict": "too small to matter"
+    },
+    "2020/2021": {
+      "n_matches": 409,
+      "b": 0.001587910221702953,
+      "normal": 0.2133739095222718,
+      "answer_pct": 1.4883827411309705,
+      "range_low_pct": -4.701058017745015,
+      "range_high_pct": 7.947997366687873,
+      "verdict": "too small to matter"
+    }
+  },
+  "leave_one_season_out_summary": {
+    "n_runs": 15,
+    "lowest_answer_pct": 0.5493719533541233,
+    "lowest_answer_season_left_out": "2008/2009",
+    "highest_answer_pct": 3.7212603767986527,
+    "highest_answer_season_left_out": "2009/2010",
+    "lowest_range_low_pct": -6.085264887751088,
+    "highest_range_high_pct": 10.97904905483402,
+    "verdict_counts": {
+      "too small to matter": 14,
+      "can't tell": 1
+    },
+    "seasons_by_verdict": {
+      "can't tell": [
+        "2009/2010"
+      ],
+      "too small to matter": [
+        "2006/2007",
+        "2007/2008",
+        "2008/2009",
+        "2010/2011",
+        "2011/2012",
+        "2012/2013",
+        "2013/2014",
+        "2014/2015",
+        "2015/2016",
+        "2016/2017",
+        "2017/2018",
+        "2018/2019",
+        "2019/2020",
+        "2020/2021"
+      ]
+    }
+  },
+  "supporting_bars": {
+    "dribble_led": {
+      "n_matches": 442,
+      "b": 0.0015668554925749912,
+      "normal": 0.2058353819516118,
+      "answer_pct": 1.5224355285461377,
+      "range_low_pct": -0.8284346811348813,
+      "range_high_pct": 3.852824475758108
+    },
+    "other": {
+      "n_matches": 442,
+      "b": 0.0002767084749359011,
+      "normal": 0.2058353819516118,
+      "answer_pct": 0.2688638584020995,
+      "range_low_pct": -5.356488877022972,
+      "range_high_pct": 6.086104763795413
+    }
+  },
+  "internal_checks": {
+    "bars_sum_gap_pct": 4.551914400963142e-14,
+    "bars_sum_gap_max_in_reshuffles_pct": 7.549516567451064e-15,
+    "residual_line_slope": 0.001843563967510828,
+    "residual_line_intercept": -3.068297119525283e-17,
+    "residual_slope_minus_b": -1.1123914289701275e-16
+  },
+  "verification": {
+    "all_passed": true,
+    "n_runs_checked": 21,
+    "largest_difference_pct": 3.494982081519993e-13,
+    "largest_difference_any_reshuffle_pct": 3.4638958368304884e-13
+  }
+}

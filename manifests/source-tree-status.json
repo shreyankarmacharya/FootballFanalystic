@@ -1,0 +1,11 @@
+{
+  "status": "retrieved",
+  "source_revision": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "source_url": "https://api.github.com/repos/hudl/open-data/git/trees/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb?recursive=1",
+  "retrieved_at_utc": "2026-11-27T15:56:34+00:00",
+  "method": "GitHub API: public repository tree",
+  "byte_size": 2095982,
+  "sha256": "c634c02fac3992bf9645ae84aee0ed8d10eed57bf99368c1e8e8140562260039",
+  "response_tree_sha": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "truncated": false
+}

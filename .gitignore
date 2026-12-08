@@ -1,0 +1,10 @@
+# Downloaded and built data
+/data/
+# Data check reports written by the scripts
+/reports/
+
+__pycache__/
+*.py[cod]
+/.venv/
+/tmp/
+.DS_Store
