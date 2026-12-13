@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://footballfanalystic.vercel.app/sitemap.xml

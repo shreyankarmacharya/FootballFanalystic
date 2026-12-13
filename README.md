@@ -25,13 +25,13 @@ Keep in mind:
 3. Compare each match with what was normal for him that season, at home or away, against an opponent that strong.
 4. See whether the two rose together, then reshuffle the matches 10,000 times to see how much luck could change the answer.
 
-The exact rules are in [the method](docs/method.md).
+The exact rules are in [the method](docs/method.md). [Look up the 442 matches and all 15 season checks](https://footballfanalystic.vercel.app/chart-data/) or [download the chart data](docs/chart-data/matches.csv). The two numbers for each dot are the differences from what the model expected, per 90 minutes.
 
 ## What is in each folder?
 
 | Folder | What it holds |
 | --- | --- |
-| `docs/` | The article, its chart and the method |
+| `docs/` | The article, its chart, the numbers behind each dot and the method |
 | `results/` | The numbers behind the answer, and a second calculation of them |
 | `scripts/` | The code that goes from match data to the chart |
 | `manifests/` | The list of source files and one hand correction to a match |
@@ -64,7 +64,13 @@ The next step needs two sets of files that you download yourself, for each seaso
 .venv/bin/python -m unittest discover -s tests
 ```
 
-Downloaded and built data go in `data/`, and data checks in `reports/`. Both stay on your computer. Running these also rewrites `results/` and the chart in `docs/`.
+Downloaded and built data go in `data/`, and data checks in `reports/`. Both stay on your computer. Running these also rewrites `results/` and the charts, match tables and CSV in `docs/`.
+
+## How do I check the website?
+
+Vercel serves `docs/` directly. To preview it locally, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [the article](http://127.0.0.1:8000/) or [the chart data](http://127.0.0.1:8000/chart-data/). The Vercel redirects and headers are in `vercel.json`.
+
+Run `python3 -m unittest discover -s tests -p test_site.py` to check the published files without downloading match data. The chart script replaces the marked sections in `docs/chart-data/index.html` and writes `matches.csv` using the same points as the charts. Edit the surrounding text in HTML and leave the generated rows to the script.
 
 ## Where does the data come from?
 

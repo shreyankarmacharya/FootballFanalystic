@@ -1,12 +1,13 @@
 """Draw the article's chart, in a wide and a phone layout.
 
-Reads  data/analysis/residuals.csv and results/results.json
-Writes docs/chart.svg, docs/chart-phone.svg and the two copies inside docs/index.html
+Reads  data/analysis/residuals.csv, manifests/fixtures-appearances.csv and results/results.json
+Writes docs/chart.svg, docs/chart-phone.svg and the chart-data tables and CSV
 Run:   .venv/bin/python scripts/make_chart.py
 """
 import csv
 import json
-import re
+from datetime import date
+from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -163,23 +164,93 @@ def check_table(page, results):
             assert shown in page, f"article table is missing {shown}"
 
 
+def chart_points(rows):
+    """Add public fixture labels to the two plotted residuals, without exporting source events."""
+    with (ROOT / "manifests/fixtures-appearances.csv").open(newline="", encoding="utf-8") as f:
+        fixtures = {r["match_id"]: r for r in csv.DictReader(f)}
+    points = []
+    for row in rows:
+        match = fixtures[row["match_id"]]
+        assert match["season"] == row["season"] and match["home_away"] in {"home", "away"}
+        points.append({
+            "match_id": row["match_id"], "date": match["match_date"], "season": row["season"],
+            "opponent": match["opponent"], "venue": match["home_away"],
+            "completed_dribbles_per90_minus_expected": f'{float(row["x_residual"]):.6f}',
+            "creation_xg_per90_minus_expected": f'{float(row["y_residual"]):.6f}',
+        })
+    return sorted(points, key=lambda point: point["date"])
+
+
+def display(value, places):
+    rounded = round(float(value), places)
+    if rounded == 0:
+        return f"{0:.{places}f}"
+    return f"{rounded:+.{places}f}".replace("-", "−")
+
+
+def data_tables(points, results):
+    """Generate the two marked regions of the static chart-data page."""
+    months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    matches, checks = [], []
+    for season, count in results["sample"]["per_season"].items():
+        label = season[:5] + season[-2:]
+        group = [p for p in points if p["season"] == season]
+        assert len(group) == count
+        matches.extend([
+            '<details class="season">',
+            f'<summary>{label} <span>· {count} matches</span></summary>',
+            '<table class="numbers">',
+            f'<caption>{label} · Differences from expected per 90 minutes</caption>',
+            '<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th>'
+            '<th scope="col">Creation (xG)</th></tr></thead>',
+            '<tbody>',
+        ])
+        for point in group:
+            day = date.fromisoformat(point["date"])
+            opponent = escape(point["opponent"])
+            x = display(point["completed_dribbles_per90_minus_expected"], 2)
+            y = display(point["creation_xg_per90_minus_expected"], 3)
+            matches.append(
+                f'<tr id="match-{int(point["match_id"])}"><th scope="row">{opponent} ({point["venue"]})'
+                f'<time datetime="{day}">{day.day} {months[day.month - 1]} {day.year}</time></th><td>{x}</td><td>{y}</td></tr>'
+            )
+        matches.append('</tbody></table>\n</details>')
+
+        run = results["leave_one_season_out"][season]
+        cells = "".join(f'<td>{display(run[key], 2)}%</td>'
+                        for key in ("answer_pct", "range_low_pct", "range_high_pct"))
+        checks.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    return {"matches": "\n".join(matches), "checks": "\n".join(checks)}
+
+
+def update_tables(page, tables):
+    for name, rows in tables.items():
+        start, end = f"<!-- BEGIN {name} -->", f"<!-- END {name} -->"
+        before, rest = page.split(start)
+        _, after = rest.split(end)
+        page = f"{before}{start}\n{rows}\n{end}{after}"
+    return page
+
+
 def main():
     results = json.loads((ROOT / "results/results.json").read_text(encoding="utf-8"))
-    with open(ROOT / "data/analysis/residuals.csv", newline="", encoding="utf-8") as handle:
+    with (ROOT / "data/analysis/residuals.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
-    assert len(rows) == results["main"]["n_matches"]
+    assert len(rows) == len({r["match_id"] for r in rows}) == results["main"]["n_matches"]
 
-    page_path = DOCS / "index.html"
-    page = page_path.read_text(encoding="utf-8")
-    check_table(page, results)
+    check_table((DOCS / "index.html").read_text(encoding="utf-8"), results)
+    points = chart_points(rows)
+    data_page = DOCS / "chart-data/index.html"
+    page = update_tables(data_page.read_text(encoding="utf-8"), data_tables(points, results))
     for layout in (WIDE, PHONE):
         svg = draw(layout, rows, results["main"], results["settings"]["per_dribbles_per90"])
         (DOCS / layout["file"]).write_text(svg + "\n", encoding="utf-8")
-        page, found = re.subn(rf'<svg\b[^>]*data-figure="4-{layout["name"]}".*?</svg>', lambda _: svg, page,
-                              flags=re.S)
-        assert found == 1, f"expected one {layout['name']} chart in the article"
-    page_path.write_text(page, encoding="utf-8")
-    print("chart drawn:", len(rows), "matches")
+    with data_page.with_name("matches.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(points[0]), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(points)
+    data_page.write_text(page, encoding="utf-8")
+    print("chart and tables drawn:", len(rows), "matches")
 
 
 if __name__ == "__main__":

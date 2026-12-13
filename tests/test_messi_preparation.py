@@ -1,4 +1,5 @@
 """Targeted timing/link/filter cases, including counterexamples to naive rules."""
+from contextlib import closing
 import csv
 import json
 from pathlib import Path
@@ -153,7 +154,11 @@ class OrchestrationTests(unittest.TestCase):
         dr = [e for e in source if e["type"]["name"] == "Dribble"]
         previous = {"messi_participation_status": "appeared", "messi_dribble_attempts": str(len(dr)),
                     "messi_completed_dribbles": str(sum(e.get("dribble", {}).get("outcome", {}).get("name") == "Complete" for e in dr))}
-        with tempfile.TemporaryDirectory() as directory, sqlite3.connect(":memory:") as database:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            closing(sqlite3.connect(":memory:")) as database,
+            database,
+        ):
             database.execute("CREATE TABLE events (event_id BLOB PRIMARY KEY, match_id INTEGER)")
             tables, issues = Tables(Path(directory)), Issues()
             try:

@@ -1,4 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "docs"
+  "outputDirectory": "docs",
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/chart-data", "destination": "/chart-data/", "permanent": true },
+    { "source": "/chart-data/index.html", "destination": "/chart-data/", "permanent": true }
+  ],
+  "headers": [
+    {
+      "source": "/method.md",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    }
+  ]
 }

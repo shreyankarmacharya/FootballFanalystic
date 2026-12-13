@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Messi’s dribbling and chance creation data | FootballFanalystic</title>
+<link rel="canonical" href="https://footballfanalystic.vercel.app/chart-data/">
+<link rel="stylesheet" href="../site.css">
+<meta name="description" content="Look up all 442 of Lionel Messi’s Barcelona starts in the study, download the points in the chart and see what changed when I left out each season.">
+<meta name="author" content="Shreyan Karmacharya">
+<meta name="robots" content="max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FootballFanalystic">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Messi’s dribbling and chance creation in 442 matches">
+<meta property="og:description" content="Look up all 442 of Lionel Messi’s Barcelona starts in the study, download the points in the chart and see what changed when I left out each season.">
+<meta property="og:url" content="https://footballfanalystic.vercel.app/chart-data/">
+<meta property="og:image" content="https://footballfanalystic.vercel.app/preview.png?v=2">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A scatter plot of 442 matches with an almost flat line. Almería stands out for dribbling and Betis for chance creation.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Messi’s dribbling and chance creation in 442 matches">
+<meta name="twitter:description" content="Look up all 442 of Lionel Messi’s Barcelona starts in the study, download the points in the chart and see what changed when I left out each season.">
+<meta name="twitter:image" content="https://footballfanalystic.vercel.app/preview.png?v=2">
+<meta name="twitter:image:alt" content="A scatter plot of 442 matches with an almost flat line. Almería stands out for dribbling and Betis for chance creation.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-96.png" sizes="96x96" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://footballfanalystic.vercel.app/#website",
+      "url": "https://footballfanalystic.vercel.app/",
+      "name": "FootballFanalystic",
+      "inLanguage": "en-GB"
+    },
+    {
+      "@type": "Dataset",
+      "@id": "https://footballfanalystic.vercel.app/chart-data/#dataset",
+      "url": "https://footballfanalystic.vercel.app/chart-data/",
+      "name": "Messi’s dribbling and chance creation in 442 matches",
+      "description": "The 442 points in the chart of Lionel Messi’s La Liga starts for Barcelona, from 2006/07 to 2020/21. Each point shows how far completed dribbles and chance creation (xG from shots he set up) per 90 minutes were above or below the model’s expectations for that season, venue and opponent strength.",
+      "inLanguage": "en-GB",
+      "image": "https://footballfanalystic.vercel.app/preview.png?v=2",
+      "creator": {
+        "@type": "Person",
+        "@id": "https://footballfanalystic.vercel.app/#author",
+        "name": "Shreyan Karmacharya",
+        "url": "https://github.com/shreyankarmacharya"
+      },
+      "isPartOf": {
+        "@id": "https://footballfanalystic.vercel.app/#website"
+      },
+      "mainEntityOfPage": "https://footballfanalystic.vercel.app/chart-data/",
+      "isBasedOn": [
+        "https://github.com/hudl/open-data/tree/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+        "https://football-data.co.uk/spainm.php"
+      ],
+      "temporalCoverage": "2006-08-28/2021-05-16",
+      "variableMeasured": [
+        "Completed dribbles per 90 minus expected",
+        "Chance creation in xG per 90 minus expected"
+      ],
+      "measurementTechnique": "https://footballfanalystic.vercel.app/#methods",
+      "distribution": {
+        "@type": "DataDownload",
+        "contentUrl": "https://footballfanalystic.vercel.app/chart-data/matches.csv",
+        "encodingFormat": "text/csv"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<main>
+<article id="dataset">
+<header>
+<p class="byline"><a href="/">← Did Messi create more when he dribbled more?</a></p>
+<h1>Messi’s dribbling and chance creation in 442 matches</h1>
+<p class="byline"><span>Project by <a rel="author" href="https://github.com/shreyankarmacharya">Shreyan Karmacharya</a></span> <a href="#season-checks">Season checks</a> <a href="#sources">Sources</a></p>
+</header>
+<p>Each row is one dot on <a href="/#graph4-answer">the chart</a>. I looked at Lionel Messi’s La Liga starts for Barcelona from 2006/07 to 2020/21. The free data covers 495 matches in those seasons. He started 452 of them and played at least an hour in 442 of those starts.</p>
+<p><a href="matches.csv" download>Download all 442 points (CSV)</a></p>
+<h2 id="matches">How to read the numbers</h2>
+<p>Zero is what the model expected for that season, at home or away, against an opponent that strong. Both columns show the difference per 90 minutes. Dribbles are completed dribbles. Creation is the expected goals (xG) of the shots Messi set up with his passes, with penalties and moves from corners and free kicks left out.</p>
+<p>He completed 22 dribbles at <a href="#match-69226">Almería</a>. That works out to 13.23 more than expected per 90. At <a href="#match-266986">Betis</a> he was 1.61 dribbles below expected per 90, yet he set up shots worth 1.231 xG more than expected per 90.</p>
+<p>Pick a season to see its matches. The CSV gives both differences to six decimal places, along with the StatsBomb match ID, date, season, opponent and venue.</p>
+<!-- BEGIN matches -->
+<details class="season">
+<summary>2006/07 <span>· 22 matches</span></summary>
+<table class="numbers">
+<caption>2006/07 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-68326"><th scope="row">Celta Vigo (away)<time datetime="2006-08-28">28 Aug 2006</time></th><td>+8.33</td><td>+0.111</td></tr>
+<tr id="match-68327"><th scope="row">Osasuna (home)<time datetime="2006-09-09">9 Sep 2006</time></th><td>−7.00</td><td>+0.516</td></tr>
+<tr id="match-68340"><th scope="row">Racing Santander (away)<time datetime="2006-09-17">17 Sep 2006</time></th><td>−3.85</td><td>−0.166</td></tr>
+<tr id="match-68328"><th scope="row">Valencia (home)<time datetime="2006-09-24">24 Sep 2006</time></th><td>+0.54</td><td>−0.123</td></tr>
+<tr id="match-68347"><th scope="row">Athletic Club (away)<time datetime="2006-09-30">30 Sep 2006</time></th><td>−1.78</td><td>+0.199</td></tr>
+<tr id="match-68329"><th scope="row">Sevilla (home)<time datetime="2006-10-15">15 Oct 2006</time></th><td>−0.42</td><td>−0.140</td></tr>
+<tr id="match-68330"><th scope="row">Real Madrid (away)<time datetime="2006-10-22">22 Oct 2006</time></th><td>−1.40</td><td>+0.309</td></tr>
+<tr id="match-69174"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2006-11-04">4 Nov 2006</time></th><td>−4.72</td><td>−0.102</td></tr>
+<tr id="match-68334"><th scope="row">Sevilla (away)<time datetime="2007-03-03">3 Mar 2007</time></th><td>−3.94</td><td>−0.129</td></tr>
+<tr id="match-68335"><th scope="row">Real Madrid (home)<time datetime="2007-03-10">10 Mar 2007</time></th><td>−1.17</td><td>−0.103</td></tr>
+<tr id="match-68341"><th scope="row">Recreativo Huelva (away)<time datetime="2007-03-17">17 Mar 2007</time></th><td>−1.65</td><td>−0.158</td></tr>
+<tr id="match-69175"><th scope="row">RC Deportivo La Coruña (home)<time datetime="2007-03-31">31 Mar 2007</time></th><td>−1.78</td><td>−0.149</td></tr>
+<tr id="match-69179"><th scope="row">Real Zaragoza (away)<time datetime="2007-04-07">7 Apr 2007</time></th><td>+1.10</td><td>−0.152</td></tr>
+<tr id="match-69159"><th scope="row">Mallorca (home)<time datetime="2007-04-15">15 Apr 2007</time></th><td>+8.97</td><td>−0.102</td></tr>
+<tr id="match-69155"><th scope="row">Villarreal (away)<time datetime="2007-04-22">22 Apr 2007</time></th><td>−2.67</td><td>+0.283</td></tr>
+<tr id="match-69156"><th scope="row">Levante UD (home)<time datetime="2007-04-29">29 Apr 2007</time></th><td>+2.43</td><td>+0.458</td></tr>
+<tr id="match-69160"><th scope="row">Real Sociedad (away)<time datetime="2007-05-05">5 May 2007</time></th><td>+4.78</td><td>−0.198</td></tr>
+<tr id="match-69162"><th scope="row">Real Betis (home)<time datetime="2007-05-13">13 May 2007</time></th><td>+2.49</td><td>+0.297</td></tr>
+<tr id="match-69176"><th scope="row">Atlético Madrid (away)<time datetime="2007-05-20">20 May 2007</time></th><td>−2.64</td><td>−0.148</td></tr>
+<tr id="match-69157"><th scope="row">Getafe (home)<time datetime="2007-05-26">26 May 2007</time></th><td>+4.03</td><td>−0.176</td></tr>
+<tr id="match-69165"><th scope="row">Espanyol (home)<time datetime="2007-06-09">9 Jun 2007</time></th><td>+2.24</td><td>−0.180</td></tr>
+<tr id="match-68336"><th scope="row">Gimnàstic Tarragona (away)<time datetime="2007-06-17">17 Jun 2007</time></th><td>−4.60</td><td>−0.198</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2007/08 <span>· 20 matches</span></summary>
+<table class="numbers">
+<caption>2007/08 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-69180"><th scope="row">Racing Santander (away)<time datetime="2007-08-26">26 Aug 2007</time></th><td>−8.18</td><td>−0.180</td></tr>
+<tr id="match-69169"><th scope="row">Athletic Club (home)<time datetime="2007-09-02">2 Sep 2007</time></th><td>−0.21</td><td>−0.084</td></tr>
+<tr id="match-69148"><th scope="row">Sevilla (home)<time datetime="2007-09-22">22 Sep 2007</time></th><td>−6.51</td><td>−0.183</td></tr>
+<tr id="match-69144"><th scope="row">Atlético Madrid (home)<time datetime="2007-10-07">7 Oct 2007</time></th><td>−1.91</td><td>−0.147</td></tr>
+<tr id="match-68364"><th scope="row">Villarreal (away)<time datetime="2007-10-20">20 Oct 2007</time></th><td>+3.32</td><td>+0.246</td></tr>
+<tr id="match-68363"><th scope="row">Real Valladolid (away)<time datetime="2007-11-01">1 Nov 2007</time></th><td>−3.53</td><td>−0.149</td></tr>
+<tr id="match-69166"><th scope="row">Real Betis (home)<time datetime="2007-11-04">4 Nov 2007</time></th><td>+7.43</td><td>−0.223</td></tr>
+<tr id="match-69178"><th scope="row">Getafe (away)<time datetime="2007-11-10">10 Nov 2007</time></th><td>+2.71</td><td>−0.213</td></tr>
+<tr id="match-69184"><th scope="row">Recreativo Huelva (home)<time datetime="2007-11-24">24 Nov 2007</time></th><td>+8.71</td><td>+0.050</td></tr>
+<tr id="match-68356"><th scope="row">Espanyol (away)<time datetime="2007-12-01">1 Dec 2007</time></th><td>+5.04</td><td>+0.195</td></tr>
+<tr id="match-69170"><th scope="row">RC Deportivo La Coruña (home)<time datetime="2007-12-09">9 Dec 2007</time></th><td>−8.62</td><td>−0.018</td></tr>
+<tr id="match-69181"><th scope="row">Athletic Club (away)<time datetime="2008-01-27">27 Jan 2008</time></th><td>+3.21</td><td>−0.201</td></tr>
+<tr id="match-69187"><th scope="row">Osasuna (home)<time datetime="2008-02-03">3 Feb 2008</time></th><td>−2.31</td><td>−0.205</td></tr>
+<tr id="match-69146"><th scope="row">Sevilla (away)<time datetime="2008-02-09">9 Feb 2008</time></th><td>−6.25</td><td>−0.030</td></tr>
+<tr id="match-69182"><th scope="row">Real Zaragoza (away)<time datetime="2008-02-16">16 Feb 2008</time></th><td>−1.67</td><td>+0.085</td></tr>
+<tr id="match-68360"><th scope="row">Levante UD (home)<time datetime="2008-02-24">24 Feb 2008</time></th><td>−0.09</td><td>+1.080</td></tr>
+<tr id="match-69141"><th scope="row">Valencia (home)<time datetime="2008-05-04">4 May 2008</time></th><td>−4.66</td><td>−0.175</td></tr>
+<tr id="match-68361"><th scope="row">Real Madrid (away)<time datetime="2008-05-07">7 May 2008</time></th><td>+0.53</td><td>+0.131</td></tr>
+<tr id="match-68366"><th scope="row">Mallorca (home)<time datetime="2008-05-11">11 May 2008</time></th><td>+6.98</td><td>−0.198</td></tr>
+<tr id="match-69186"><th scope="row">Real Murcia CF (away)<time datetime="2008-05-17">17 May 2008</time></th><td>+4.97</td><td>+0.133</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2008/09 <span>· 27 matches</span></summary>
+<table class="numbers">
+<caption>2008/09 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-69147"><th scope="row">CD Numancia de Soria (away)<time datetime="2008-08-31">31 Aug 2008</time></th><td>+2.20</td><td>−0.039</td></tr>
+<tr id="match-69138"><th scope="row">Sporting Gijón (away)<time datetime="2008-09-21">21 Sep 2008</time></th><td>+2.52</td><td>−0.043</td></tr>
+<tr id="match-69207"><th scope="row">Real Betis (home)<time datetime="2008-09-24">24 Sep 2008</time></th><td>+2.91</td><td>+0.686</td></tr>
+<tr id="match-69211"><th scope="row">Espanyol (away)<time datetime="2008-09-27">27 Sep 2008</time></th><td>+0.83</td><td>−0.104</td></tr>
+<tr id="match-69212"><th scope="row">Atlético Madrid (home)<time datetime="2008-10-04">4 Oct 2008</time></th><td>−2.60</td><td>−0.234</td></tr>
+<tr id="match-69232"><th scope="row">Almería (home)<time datetime="2008-10-25">25 Oct 2008</time></th><td>+0.17</td><td>+0.442</td></tr>
+<tr id="match-69235"><th scope="row">Málaga (away)<time datetime="2008-11-01">1 Nov 2008</time></th><td>−0.46</td><td>−0.241</td></tr>
+<tr id="match-69279"><th scope="row">Real Valladolid (home)<time datetime="2008-11-08">8 Nov 2008</time></th><td>+5.13</td><td>+0.436</td></tr>
+<tr id="match-69285"><th scope="row">Recreativo Huelva (away)<time datetime="2008-11-16">16 Nov 2008</time></th><td>+2.29</td><td>−0.136</td></tr>
+<tr id="match-69171"><th scope="row">Sevilla (away)<time datetime="2008-11-29">29 Nov 2008</time></th><td>−1.21</td><td>+0.113</td></tr>
+<tr id="match-69149"><th scope="row">Valencia (home)<time datetime="2008-12-06">6 Dec 2008</time></th><td>−3.16</td><td>−0.189</td></tr>
+<tr id="match-69225"><th scope="row">Real Madrid (home)<time datetime="2008-12-13">13 Dec 2008</time></th><td>−4.34</td><td>−0.136</td></tr>
+<tr id="match-69228"><th scope="row">Villarreal (away)<time datetime="2008-12-21">21 Dec 2008</time></th><td>+1.52</td><td>−0.200</td></tr>
+<tr id="match-69230"><th scope="row">Osasuna (away)<time datetime="2009-01-11">11 Jan 2009</time></th><td>+1.22</td><td>−0.105</td></tr>
+<tr id="match-69183"><th scope="row">RC Deportivo La Coruña (home)<time datetime="2009-01-17">17 Jan 2009</time></th><td>−3.50</td><td>−0.066</td></tr>
+<tr id="match-69189"><th scope="row">CD Numancia de Soria (home)<time datetime="2009-01-24">24 Jan 2009</time></th><td>+0.11</td><td>+0.262</td></tr>
+<tr id="match-69231"><th scope="row">Sporting Gijón (home)<time datetime="2009-02-08">8 Feb 2009</time></th><td>+2.03</td><td>+0.106</td></tr>
+<tr id="match-69139"><th scope="row">Espanyol (home)<time datetime="2009-02-21">21 Feb 2009</time></th><td>−2.94</td><td>+0.111</td></tr>
+<tr id="match-69185"><th scope="row">Atlético Madrid (away)<time datetime="2009-03-01">1 Mar 2009</time></th><td>+0.47</td><td>−0.223</td></tr>
+<tr id="match-69216"><th scope="row">Athletic Club (home)<time datetime="2009-03-07">7 Mar 2009</time></th><td>+0.99</td><td>+0.143</td></tr>
+<tr id="match-69177"><th scope="row">Almería (away)<time datetime="2009-03-15">15 Mar 2009</time></th><td>+1.54</td><td>−0.225</td></tr>
+<tr id="match-69142"><th scope="row">Málaga (home)<time datetime="2009-03-22">22 Mar 2009</time></th><td>−1.65</td><td>+0.095</td></tr>
+<tr id="match-69222"><th scope="row">Recreativo Huelva (home)<time datetime="2009-04-11">11 Apr 2009</time></th><td>−3.79</td><td>−0.224</td></tr>
+<tr id="match-69223"><th scope="row">Getafe (away)<time datetime="2009-04-18">18 Apr 2009</time></th><td>−0.46</td><td>+0.049</td></tr>
+<tr id="match-69251"><th scope="row">Valencia (away)<time datetime="2009-04-25">25 Apr 2009</time></th><td>−3.27</td><td>−0.213</td></tr>
+<tr id="match-69249"><th scope="row">Real Madrid (away)<time datetime="2009-05-02">2 May 2009</time></th><td>+0.04</td><td>−0.007</td></tr>
+<tr id="match-69217"><th scope="row">Villarreal (home)<time datetime="2009-05-10">10 May 2009</time></th><td>+2.47</td><td>−0.153</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2009/10 <span>· 30 matches</span></summary>
+<table class="numbers">
+<caption>2009/10 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-69292"><th scope="row">Atlético Madrid (home)<time datetime="2009-09-19">19 Sep 2009</time></th><td>−2.05</td><td>+0.565</td></tr>
+<tr id="match-69254"><th scope="row">Racing Santander (away)<time datetime="2009-09-22">22 Sep 2009</time></th><td>−0.55</td><td>−0.180</td></tr>
+<tr id="match-69255"><th scope="row">Málaga (away)<time datetime="2009-09-26">26 Sep 2009</time></th><td>−1.76</td><td>+0.145</td></tr>
+<tr id="match-69256"><th scope="row">Almería (home)<time datetime="2009-10-03">3 Oct 2009</time></th><td>+1.69</td><td>−0.136</td></tr>
+<tr id="match-69252"><th scope="row">Valencia (away)<time datetime="2009-10-17">17 Oct 2009</time></th><td>+0.38</td><td>−0.115</td></tr>
+<tr id="match-69253"><th scope="row">Real Zaragoza (home)<time datetime="2009-10-25">25 Oct 2009</time></th><td>−1.91</td><td>−0.187</td></tr>
+<tr id="match-69277"><th scope="row">Osasuna (away)<time datetime="2009-10-31">31 Oct 2009</time></th><td>+0.25</td><td>−0.173</td></tr>
+<tr id="match-69288"><th scope="row">Athletic Club (away)<time datetime="2009-11-21">21 Nov 2009</time></th><td>−1.41</td><td>+0.372</td></tr>
+<tr id="match-69262"><th scope="row">Real Madrid (home)<time datetime="2009-11-29">29 Nov 2009</time></th><td>+3.22</td><td>−0.072</td></tr>
+<tr id="match-69218"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2009-12-05">5 Dec 2009</time></th><td>−1.61</td><td>−0.163</td></tr>
+<tr id="match-69219"><th scope="row">Tenerife (away)<time datetime="2010-01-10">10 Jan 2010</time></th><td>−4.56</td><td>+0.082</td></tr>
+<tr id="match-69243"><th scope="row">Sevilla (home)<time datetime="2010-01-16">16 Jan 2010</time></th><td>−4.70</td><td>−0.095</td></tr>
+<tr id="match-69210"><th scope="row">Real Valladolid (away)<time datetime="2010-01-23">23 Jan 2010</time></th><td>−2.65</td><td>−0.115</td></tr>
+<tr id="match-69220"><th scope="row">Sporting Gijón (away)<time datetime="2010-01-30">30 Jan 2010</time></th><td>+3.14</td><td>−0.178</td></tr>
+<tr id="match-69240"><th scope="row">Getafe (home)<time datetime="2010-02-06">6 Feb 2010</time></th><td>−5.75</td><td>+0.316</td></tr>
+<tr id="match-69237"><th scope="row">Atlético Madrid (away)<time datetime="2010-02-14">14 Feb 2010</time></th><td>−2.64</td><td>−0.106</td></tr>
+<tr id="match-69233"><th scope="row">Racing Santander (home)<time datetime="2010-02-20">20 Feb 2010</time></th><td>−6.84</td><td>−0.002</td></tr>
+<tr id="match-69238"><th scope="row">Málaga (home)<time datetime="2010-02-27">27 Feb 2010</time></th><td>+1.62</td><td>+0.018</td></tr>
+<tr id="match-69226"><th scope="row">Almería (away)<time datetime="2010-03-06">6 Mar 2010</time></th><td>+13.23</td><td>−0.021</td></tr>
+<tr id="match-69224"><th scope="row">Valencia (home)<time datetime="2010-03-14">14 Mar 2010</time></th><td>+5.40</td><td>−0.047</td></tr>
+<tr id="match-69227"><th scope="row">Real Zaragoza (away)<time datetime="2010-03-21">21 Mar 2010</time></th><td>+10.87</td><td>+0.083</td></tr>
+<tr id="match-69257"><th scope="row">Osasuna (home)<time datetime="2010-03-24">24 Mar 2010</time></th><td>+2.70</td><td>−0.035</td></tr>
+<tr id="match-69247"><th scope="row">Athletic Club (home)<time datetime="2010-04-03">3 Apr 2010</time></th><td>+3.20</td><td>−0.116</td></tr>
+<tr id="match-69259"><th scope="row">Real Madrid (away)<time datetime="2010-04-10">10 Apr 2010</time></th><td>−0.33</td><td>−0.061</td></tr>
+<tr id="match-69221"><th scope="row">RC Deportivo La Coruña (home)<time datetime="2010-04-14">14 Apr 2010</time></th><td>−1.92</td><td>+0.279</td></tr>
+<tr id="match-69213"><th scope="row">Espanyol (away)<time datetime="2010-04-17">17 Apr 2010</time></th><td>+4.11</td><td>−0.153</td></tr>
+<tr id="match-69244"><th scope="row">Villarreal (away)<time datetime="2010-05-01">1 May 2010</time></th><td>−5.33</td><td>−0.146</td></tr>
+<tr id="match-69241"><th scope="row">Tenerife (home)<time datetime="2010-05-04">4 May 2010</time></th><td>−4.94</td><td>−0.091</td></tr>
+<tr id="match-69239"><th scope="row">Sevilla (away)<time datetime="2010-05-08">8 May 2010</time></th><td>−4.41</td><td>+0.513</td></tr>
+<tr id="match-69242"><th scope="row">Real Valladolid (home)<time datetime="2010-05-16">16 May 2010</time></th><td>+2.94</td><td>−0.197</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2010/11 <span>· 31 matches</span></summary>
+<table class="numbers">
+<caption>2010/11 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-69286"><th scope="row">Racing Santander (away)<time datetime="2010-08-29">29 Aug 2010</time></th><td>−4.46</td><td>−0.168</td></tr>
+<tr id="match-69287"><th scope="row">Hércules (home)<time datetime="2010-09-11">11 Sep 2010</time></th><td>−1.21</td><td>−0.063</td></tr>
+<tr id="match-69269"><th scope="row">Atlético Madrid (away)<time datetime="2010-09-19">19 Sep 2010</time></th><td>+1.25</td><td>+0.077</td></tr>
+<tr id="match-69236"><th scope="row">Mallorca (home)<time datetime="2010-10-03">3 Oct 2010</time></th><td>−1.08</td><td>−0.043</td></tr>
+<tr id="match-69260"><th scope="row">Valencia (home)<time datetime="2010-10-16">16 Oct 2010</time></th><td>−5.57</td><td>−0.127</td></tr>
+<tr id="match-69263"><th scope="row">Real Zaragoza (away)<time datetime="2010-10-23">23 Oct 2010</time></th><td>−3.51</td><td>+0.200</td></tr>
+<tr id="match-69289"><th scope="row">Sevilla (home)<time datetime="2010-10-30">30 Oct 2010</time></th><td>−1.69</td><td>−0.067</td></tr>
+<tr id="match-69270"><th scope="row">Getafe (away)<time datetime="2010-11-07">7 Nov 2010</time></th><td>+0.39</td><td>+0.359</td></tr>
+<tr id="match-69308"><th scope="row">Villarreal (home)<time datetime="2010-11-13">13 Nov 2010</time></th><td>−5.63</td><td>−0.137</td></tr>
+<tr id="match-69306"><th scope="row">Almería (away)<time datetime="2010-11-20">20 Nov 2010</time></th><td>−4.46</td><td>+0.318</td></tr>
+<tr id="match-69299"><th scope="row">Real Madrid (home)<time datetime="2010-11-29">29 Nov 2010</time></th><td>+2.12</td><td>+0.394</td></tr>
+<tr id="match-69307"><th scope="row">Osasuna (away)<time datetime="2010-12-04">4 Dec 2010</time></th><td>+2.35</td><td>−0.060</td></tr>
+<tr id="match-69302"><th scope="row">Real Sociedad (home)<time datetime="2010-12-12">12 Dec 2010</time></th><td>−3.84</td><td>−0.164</td></tr>
+<tr id="match-69275"><th scope="row">Espanyol (away)<time datetime="2010-12-18">18 Dec 2010</time></th><td>+0.44</td><td>+0.379</td></tr>
+<tr id="match-69280"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2011-01-08">8 Jan 2011</time></th><td>+2.34</td><td>+0.261</td></tr>
+<tr id="match-69278"><th scope="row">Málaga (home)<time datetime="2011-01-16">16 Jan 2011</time></th><td>+2.94</td><td>+0.082</td></tr>
+<tr id="match-69295"><th scope="row">Racing Santander (home)<time datetime="2011-01-22">22 Jan 2011</time></th><td>−2.85</td><td>−0.007</td></tr>
+<tr id="match-69296"><th scope="row">Hércules (away)<time datetime="2011-01-29">29 Jan 2011</time></th><td>−2.69</td><td>−0.147</td></tr>
+<tr id="match-69276"><th scope="row">Atlético Madrid (home)<time datetime="2011-02-05">5 Feb 2011</time></th><td>−0.85</td><td>+0.176</td></tr>
+<tr id="match-69248"><th scope="row">Sporting Gijón (away)<time datetime="2011-02-12">12 Feb 2011</time></th><td>−1.72</td><td>−0.152</td></tr>
+<tr id="match-69282"><th scope="row">Athletic Club (home)<time datetime="2011-02-20">20 Feb 2011</time></th><td>+4.83</td><td>−0.154</td></tr>
+<tr id="match-69283"><th scope="row">Mallorca (away)<time datetime="2011-02-26">26 Feb 2011</time></th><td>−0.50</td><td>−0.088</td></tr>
+<tr id="match-69274"><th scope="row">Valencia (away)<time datetime="2011-03-02">2 Mar 2011</time></th><td>+4.38</td><td>−0.116</td></tr>
+<tr id="match-69300"><th scope="row">Real Zaragoza (home)<time datetime="2011-03-05">5 Mar 2011</time></th><td>+7.40</td><td>−0.181</td></tr>
+<tr id="match-69291"><th scope="row">Sevilla (away)<time datetime="2011-03-13">13 Mar 2011</time></th><td>+6.25</td><td>−0.058</td></tr>
+<tr id="match-69303"><th scope="row">Getafe (home)<time datetime="2011-03-19">19 Mar 2011</time></th><td>+0.02</td><td>−0.127</td></tr>
+<tr id="match-69305"><th scope="row">Almería (home)<time datetime="2011-04-09">9 Apr 2011</time></th><td>+7.64</td><td>+0.016</td></tr>
+<tr id="match-69245"><th scope="row">Real Madrid (away)<time datetime="2011-04-16">16 Apr 2011</time></th><td>−1.22</td><td>−0.010</td></tr>
+<tr id="match-69246"><th scope="row">Real Sociedad (away)<time datetime="2011-04-30">30 Apr 2011</time></th><td>−2.58</td><td>−0.037</td></tr>
+<tr id="match-69234"><th scope="row">Espanyol (home)<time datetime="2011-05-08">8 May 2011</time></th><td>−4.76</td><td>−0.173</td></tr>
+<tr id="match-69272"><th scope="row">Levante UD (away)<time datetime="2011-05-11">11 May 2011</time></th><td>+6.32</td><td>−0.163</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2011/12 <span>· 36 matches</span></summary>
+<table class="numbers">
+<caption>2011/12 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-69268"><th scope="row">Villarreal (home)<time datetime="2011-08-29">29 Aug 2011</time></th><td>−0.08</td><td>+0.295</td></tr>
+<tr id="match-70220"><th scope="row">Osasuna (home)<time datetime="2011-09-17">17 Sep 2011</time></th><td>−4.91</td><td>+0.105</td></tr>
+<tr id="match-70223"><th scope="row">Valencia (away)<time datetime="2011-09-21">21 Sep 2011</time></th><td>+1.16</td><td>+0.424</td></tr>
+<tr id="match-69297"><th scope="row">Atlético Madrid (home)<time datetime="2011-09-24">24 Sep 2011</time></th><td>−1.95</td><td>+0.017</td></tr>
+<tr id="match-69265"><th scope="row">Sporting Gijón (away)<time datetime="2011-10-02">2 Oct 2011</time></th><td>+0.98</td><td>−0.123</td></tr>
+<tr id="match-69293"><th scope="row">Racing Santander (home)<time datetime="2011-10-15">15 Oct 2011</time></th><td>+0.78</td><td>+0.156</td></tr>
+<tr id="match-69329"><th scope="row">Sevilla (home)<time datetime="2011-10-22">22 Oct 2011</time></th><td>+2.20</td><td>+0.025</td></tr>
+<tr id="match-69318"><th scope="row">Granada (away)<time datetime="2011-10-25">25 Oct 2011</time></th><td>−2.76</td><td>−0.053</td></tr>
+<tr id="match-69314"><th scope="row">Mallorca (home)<time datetime="2011-10-29">29 Oct 2011</time></th><td>+0.86</td><td>−0.073</td></tr>
+<tr id="match-69330"><th scope="row">Athletic Club (away)<time datetime="2011-11-06">6 Nov 2011</time></th><td>−4.63</td><td>+0.086</td></tr>
+<tr id="match-69331"><th scope="row">Real Zaragoza (home)<time datetime="2011-11-19">19 Nov 2011</time></th><td>+3.70</td><td>+0.080</td></tr>
+<tr id="match-69315"><th scope="row">Getafe (away)<time datetime="2011-11-26">26 Nov 2011</time></th><td>+1.02</td><td>−0.195</td></tr>
+<tr id="match-69332"><th scope="row">Rayo Vallecano (home)<time datetime="2011-11-29">29 Nov 2011</time></th><td>+0.93</td><td>−0.209</td></tr>
+<tr id="match-69333"><th scope="row">Levante UD (home)<time datetime="2011-12-03">3 Dec 2011</time></th><td>−0.97</td><td>−0.051</td></tr>
+<tr id="match-69334"><th scope="row">Real Madrid (away)<time datetime="2011-12-10">10 Dec 2011</time></th><td>−2.33</td><td>+0.191</td></tr>
+<tr id="match-69312"><th scope="row">Espanyol (away)<time datetime="2012-01-08">8 Jan 2012</time></th><td>−3.74</td><td>−0.148</td></tr>
+<tr id="match-69327"><th scope="row">Real Betis (home)<time datetime="2012-01-15">15 Jan 2012</time></th><td>−4.01</td><td>−0.203</td></tr>
+<tr id="match-69335"><th scope="row">Málaga (away)<time datetime="2012-01-22">22 Jan 2012</time></th><td>+3.26</td><td>−0.065</td></tr>
+<tr id="match-69338"><th scope="row">Villarreal (away)<time datetime="2012-01-28">28 Jan 2012</time></th><td>+4.95</td><td>−0.204</td></tr>
+<tr id="match-69316"><th scope="row">Real Sociedad (home)<time datetime="2012-02-04">4 Feb 2012</time></th><td>+1.57</td><td>−0.029</td></tr>
+<tr id="match-69336"><th scope="row">Osasuna (away)<time datetime="2012-02-11">11 Feb 2012</time></th><td>−1.85</td><td>−0.028</td></tr>
+<tr id="match-69328"><th scope="row">Valencia (home)<time datetime="2012-02-19">19 Feb 2012</time></th><td>+0.89</td><td>+0.142</td></tr>
+<tr id="match-69337"><th scope="row">Atlético Madrid (away)<time datetime="2012-02-26">26 Feb 2012</time></th><td>+2.05</td><td>−0.170</td></tr>
+<tr id="match-69322"><th scope="row">Racing Santander (away)<time datetime="2012-03-11">11 Mar 2012</time></th><td>−1.01</td><td>−0.154</td></tr>
+<tr id="match-69326"><th scope="row">Sevilla (away)<time datetime="2012-03-17">17 Mar 2012</time></th><td>−3.69</td><td>+0.163</td></tr>
+<tr id="match-70225"><th scope="row">Granada (home)<time datetime="2012-03-20">20 Mar 2012</time></th><td>−3.11</td><td>−0.070</td></tr>
+<tr id="match-69325"><th scope="row">Mallorca (away)<time datetime="2012-03-24">24 Mar 2012</time></th><td>−1.79</td><td>−0.179</td></tr>
+<tr id="match-69323"><th scope="row">Athletic Club (home)<time datetime="2012-03-31">31 Mar 2012</time></th><td>+5.77</td><td>+0.080</td></tr>
+<tr id="match-70219"><th scope="row">Real Zaragoza (away)<time datetime="2012-04-07">7 Apr 2012</time></th><td>+1.81</td><td>+0.277</td></tr>
+<tr id="match-69343"><th scope="row">Getafe (home)<time datetime="2012-04-10">10 Apr 2012</time></th><td>+8.53</td><td>+0.087</td></tr>
+<tr id="match-70221"><th scope="row">Levante UD (away)<time datetime="2012-04-14">14 Apr 2012</time></th><td>+1.99</td><td>−0.133</td></tr>
+<tr id="match-69324"><th scope="row">Real Madrid (home)<time datetime="2012-04-21">21 Apr 2012</time></th><td>+2.04</td><td>+0.374</td></tr>
+<tr id="match-70224"><th scope="row">Rayo Vallecano (away)<time datetime="2012-04-29">29 Apr 2012</time></th><td>+1.07</td><td>+0.086</td></tr>
+<tr id="match-69340"><th scope="row">Málaga (home)<time datetime="2012-05-02">2 May 2012</time></th><td>−0.10</td><td>−0.178</td></tr>
+<tr id="match-69320"><th scope="row">Espanyol (home)<time datetime="2012-05-05">5 May 2012</time></th><td>−5.03</td><td>−0.195</td></tr>
+<tr id="match-69319"><th scope="row">Real Betis (away)<time datetime="2012-05-12">12 May 2012</time></th><td>−3.72</td><td>−0.128</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2012/13 <span>· 28 matches</span></summary>
+<table class="numbers">
+<caption>2012/13 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-70259"><th scope="row">Real Sociedad (home)<time datetime="2012-08-19">19 Aug 2012</time></th><td>−0.71</td><td>−0.065</td></tr>
+<tr id="match-70262"><th scope="row">Osasuna (away)<time datetime="2012-08-26">26 Aug 2012</time></th><td>+1.22</td><td>+0.133</td></tr>
+<tr id="match-70286"><th scope="row">Valencia (home)<time datetime="2012-09-02">2 Sep 2012</time></th><td>+3.84</td><td>+0.202</td></tr>
+<tr id="match-70270"><th scope="row">Granada (home)<time datetime="2012-09-22">22 Sep 2012</time></th><td>+8.54</td><td>+0.068</td></tr>
+<tr id="match-70275"><th scope="row">Sevilla (away)<time datetime="2012-09-29">29 Sep 2012</time></th><td>+1.19</td><td>+0.275</td></tr>
+<tr id="match-70300"><th scope="row">Real Madrid (home)<time datetime="2012-10-07">7 Oct 2012</time></th><td>+1.28</td><td>−0.055</td></tr>
+<tr id="match-70304"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2012-10-20">20 Oct 2012</time></th><td>−2.62</td><td>+0.011</td></tr>
+<tr id="match-70276"><th scope="row">Rayo Vallecano (away)<time datetime="2012-10-27">27 Oct 2012</time></th><td>−0.50</td><td>−0.047</td></tr>
+<tr id="match-70308"><th scope="row">Celta Vigo (home)<time datetime="2012-11-03">3 Nov 2012</time></th><td>−2.97</td><td>−0.119</td></tr>
+<tr id="match-266724"><th scope="row">Mallorca (away)<time datetime="2012-11-11">11 Nov 2012</time></th><td>+0.25</td><td>−0.090</td></tr>
+<tr id="match-70309"><th scope="row">Real Zaragoza (home)<time datetime="2012-11-17">17 Nov 2012</time></th><td>−2.93</td><td>−0.144</td></tr>
+<tr id="match-70280"><th scope="row">Levante UD (away)<time datetime="2012-11-25">25 Nov 2012</time></th><td>−0.55</td><td>−0.087</td></tr>
+<tr id="match-70263"><th scope="row">Athletic Club (home)<time datetime="2012-12-01">1 Dec 2012</time></th><td>+0.01</td><td>−0.017</td></tr>
+<tr id="match-70295"><th scope="row">Real Betis (away)<time datetime="2012-12-09">9 Dec 2012</time></th><td>−2.46</td><td>+0.095</td></tr>
+<tr id="match-70296"><th scope="row">Atlético Madrid (home)<time datetime="2012-12-16">16 Dec 2012</time></th><td>−2.58</td><td>−0.066</td></tr>
+<tr id="match-266015"><th scope="row">Real Valladolid (away)<time datetime="2012-12-22">22 Dec 2012</time></th><td>+5.00</td><td>−0.123</td></tr>
+<tr id="match-266433"><th scope="row">Espanyol (home)<time datetime="2013-01-06">6 Jan 2013</time></th><td>+0.10</td><td>−0.082</td></tr>
+<tr id="match-266827"><th scope="row">Málaga (away)<time datetime="2013-01-13">13 Jan 2013</time></th><td>+3.50</td><td>−0.039</td></tr>
+<tr id="match-70287"><th scope="row">Real Sociedad (away)<time datetime="2013-01-19">19 Jan 2013</time></th><td>−2.33</td><td>−0.081</td></tr>
+<tr id="match-70260"><th scope="row">Osasuna (home)<time datetime="2013-01-27">27 Jan 2013</time></th><td>−3.88</td><td>−0.109</td></tr>
+<tr id="match-70282"><th scope="row">Valencia (away)<time datetime="2013-02-03">3 Feb 2013</time></th><td>−1.39</td><td>+0.037</td></tr>
+<tr id="match-70297"><th scope="row">Getafe (home)<time datetime="2013-02-10">10 Feb 2013</time></th><td>+1.08</td><td>−0.028</td></tr>
+<tr id="match-70294"><th scope="row">Granada (away)<time datetime="2013-02-16">16 Feb 2013</time></th><td>+3.09</td><td>0.000</td></tr>
+<tr id="match-70271"><th scope="row">Sevilla (home)<time datetime="2013-02-23">23 Feb 2013</time></th><td>+0.04</td><td>+0.029</td></tr>
+<tr id="match-70272"><th scope="row">Real Madrid (away)<time datetime="2013-03-02">2 Mar 2013</time></th><td>−2.18</td><td>+0.040</td></tr>
+<tr id="match-70307"><th scope="row">Rayo Vallecano (home)<time datetime="2013-03-17">17 Mar 2013</time></th><td>−0.90</td><td>+0.235</td></tr>
+<tr id="match-70256"><th scope="row">Celta Vigo (away)<time datetime="2013-03-30">30 Mar 2013</time></th><td>−3.55</td><td>+0.008</td></tr>
+<tr id="match-70284"><th scope="row">Atlético Madrid (away)<time datetime="2013-05-12">12 May 2013</time></th><td>+0.19</td><td>−0.003</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2013/14 <span>· 27 matches</span></summary>
+<table class="numbers">
+<caption>2013/14 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-70277"><th scope="row">Levante UD (home)<time datetime="2013-08-18">18 Aug 2013</time></th><td>−0.73</td><td>−0.141</td></tr>
+<tr id="match-70298"><th scope="row">Valencia (away)<time datetime="2013-09-01">1 Sep 2013</time></th><td>−0.11</td><td>−0.023</td></tr>
+<tr id="match-70301"><th scope="row">Sevilla (home)<time datetime="2013-09-14">14 Sep 2013</time></th><td>−1.27</td><td>−0.118</td></tr>
+<tr id="match-70302"><th scope="row">Rayo Vallecano (away)<time datetime="2013-09-21">21 Sep 2013</time></th><td>+1.89</td><td>+0.019</td></tr>
+<tr id="match-267520"><th scope="row">Real Sociedad (home)<time datetime="2013-09-24">24 Sep 2013</time></th><td>−2.52</td><td>+0.647</td></tr>
+<tr id="match-70293"><th scope="row">Real Madrid (home)<time datetime="2013-10-26">26 Oct 2013</time></th><td>−3.77</td><td>−0.097</td></tr>
+<tr id="match-267192"><th scope="row">Celta Vigo (away)<time datetime="2013-10-29">29 Oct 2013</time></th><td>+2.01</td><td>+0.171</td></tr>
+<tr id="match-70283"><th scope="row">Espanyol (home)<time datetime="2013-11-01">1 Nov 2013</time></th><td>−0.35</td><td>−0.191</td></tr>
+<tr id="match-70288"><th scope="row">Levante UD (away)<time datetime="2014-01-19">19 Jan 2014</time></th><td>−2.84</td><td>−0.169</td></tr>
+<tr id="match-70291"><th scope="row">Málaga (home)<time datetime="2014-01-26">26 Jan 2014</time></th><td>+1.55</td><td>+0.002</td></tr>
+<tr id="match-266613"><th scope="row">Valencia (home)<time datetime="2014-02-01">1 Feb 2014</time></th><td>+2.41</td><td>−0.135</td></tr>
+<tr id="match-267675"><th scope="row">Sevilla (away)<time datetime="2014-02-09">9 Feb 2014</time></th><td>−1.70</td><td>+0.061</td></tr>
+<tr id="match-265918"><th scope="row">Rayo Vallecano (home)<time datetime="2014-02-15">15 Feb 2014</time></th><td>−4.64</td><td>+0.122</td></tr>
+<tr id="match-265837"><th scope="row">Real Sociedad (away)<time datetime="2014-02-22">22 Feb 2014</time></th><td>−4.66</td><td>−0.124</td></tr>
+<tr id="match-266066"><th scope="row">Almería (home)<time datetime="2014-03-02">2 Mar 2014</time></th><td>−2.25</td><td>+0.051</td></tr>
+<tr id="match-266603"><th scope="row">Real Valladolid (away)<time datetime="2014-03-08">8 Mar 2014</time></th><td>−4.90</td><td>−0.198</td></tr>
+<tr id="match-266074"><th scope="row">Osasuna (home)<time datetime="2014-03-16">16 Mar 2014</time></th><td>+2.66</td><td>+0.285</td></tr>
+<tr id="match-265857"><th scope="row">Real Madrid (away)<time datetime="2014-03-23">23 Mar 2014</time></th><td>−4.39</td><td>+0.277</td></tr>
+<tr id="match-266274"><th scope="row">Celta Vigo (home)<time datetime="2014-03-26">26 Mar 2014</time></th><td>−0.52</td><td>+0.120</td></tr>
+<tr id="match-70306"><th scope="row">Espanyol (away)<time datetime="2014-03-29">29 Mar 2014</time></th><td>−0.11</td><td>−0.179</td></tr>
+<tr id="match-267368"><th scope="row">Real Betis (home)<time datetime="2014-04-05">5 Apr 2014</time></th><td>−1.44</td><td>−0.059</td></tr>
+<tr id="match-267138"><th scope="row">Granada (away)<time datetime="2014-04-12">12 Apr 2014</time></th><td>+4.59</td><td>−0.163</td></tr>
+<tr id="match-267567"><th scope="row">Athletic Club (home)<time datetime="2014-04-20">20 Apr 2014</time></th><td>−0.09</td><td>+0.050</td></tr>
+<tr id="match-70289"><th scope="row">Villarreal (away)<time datetime="2014-04-27">27 Apr 2014</time></th><td>+5.87</td><td>−0.024</td></tr>
+<tr id="match-266491"><th scope="row">Getafe (home)<time datetime="2014-05-03">3 May 2014</time></th><td>+6.95</td><td>+0.141</td></tr>
+<tr id="match-266201"><th scope="row">Elche (away)<time datetime="2014-05-11">11 May 2014</time></th><td>+4.83</td><td>−0.146</td></tr>
+<tr id="match-266256"><th scope="row">Atlético Madrid (home)<time datetime="2014-05-17">17 May 2014</time></th><td>+1.80</td><td>−0.088</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2014/15 <span>· 37 matches</span></summary>
+<table class="numbers">
+<caption>2014/15 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-266921"><th scope="row">Elche (home)<time datetime="2014-08-24">24 Aug 2014</time></th><td>+0.62</td><td>+0.032</td></tr>
+<tr id="match-266406"><th scope="row">Villarreal (away)<time datetime="2014-08-31">31 Aug 2014</time></th><td>−0.64</td><td>+0.087</td></tr>
+<tr id="match-70273"><th scope="row">Athletic Club (home)<time datetime="2014-09-13">13 Sep 2014</time></th><td>−0.14</td><td>+0.546</td></tr>
+<tr id="match-266770"><th scope="row">Levante UD (away)<time datetime="2014-09-21">21 Sep 2014</time></th><td>−2.78</td><td>+0.958</td></tr>
+<tr id="match-266838"><th scope="row">Málaga (away)<time datetime="2014-09-24">24 Sep 2014</time></th><td>+2.13</td><td>−0.165</td></tr>
+<tr id="match-266117"><th scope="row">Granada (home)<time datetime="2014-09-27">27 Sep 2014</time></th><td>−0.25</td><td>+0.286</td></tr>
+<tr id="match-267561"><th scope="row">Rayo Vallecano (away)<time datetime="2014-10-04">4 Oct 2014</time></th><td>−4.59</td><td>−0.082</td></tr>
+<tr id="match-265896"><th scope="row">Eibar (home)<time datetime="2014-10-18">18 Oct 2014</time></th><td>−0.29</td><td>+0.315</td></tr>
+<tr id="match-267085"><th scope="row">Real Madrid (away)<time datetime="2014-10-25">25 Oct 2014</time></th><td>+1.60</td><td>+0.080</td></tr>
+<tr id="match-267301"><th scope="row">Celta Vigo (home)<time datetime="2014-11-01">1 Nov 2014</time></th><td>+2.79</td><td>−0.216</td></tr>
+<tr id="match-267499"><th scope="row">Almería (away)<time datetime="2014-11-08">8 Nov 2014</time></th><td>−1.86</td><td>−0.238</td></tr>
+<tr id="match-265835"><th scope="row">Sevilla (home)<time datetime="2014-11-22">22 Nov 2014</time></th><td>+2.12</td><td>−0.146</td></tr>
+<tr id="match-266560"><th scope="row">Valencia (away)<time datetime="2014-11-30">30 Nov 2014</time></th><td>+0.30</td><td>−0.093</td></tr>
+<tr id="match-266320"><th scope="row">Espanyol (home)<time datetime="2014-12-07">7 Dec 2014</time></th><td>+1.79</td><td>−0.064</td></tr>
+<tr id="match-70264"><th scope="row">Getafe (away)<time datetime="2014-12-13">13 Dec 2014</time></th><td>+3.80</td><td>−0.196</td></tr>
+<tr id="match-266846"><th scope="row">Córdoba CF (home)<time datetime="2014-12-20">20 Dec 2014</time></th><td>−1.32</td><td>−0.224</td></tr>
+<tr id="match-70303"><th scope="row">Atlético Madrid (home)<time datetime="2015-01-11">11 Jan 2015</time></th><td>+6.73</td><td>−0.154</td></tr>
+<tr id="match-266230"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2015-01-18">18 Jan 2015</time></th><td>−3.76</td><td>−0.234</td></tr>
+<tr id="match-266794"><th scope="row">Elche (away)<time datetime="2015-01-24">24 Jan 2015</time></th><td>−3.72</td><td>+0.123</td></tr>
+<tr id="match-267597"><th scope="row">Villarreal (home)<time datetime="2015-02-01">1 Feb 2015</time></th><td>−1.97</td><td>−0.100</td></tr>
+<tr id="match-266871"><th scope="row">Athletic Club (away)<time datetime="2015-02-08">8 Feb 2015</time></th><td>−1.62</td><td>+0.243</td></tr>
+<tr id="match-266741"><th scope="row">Levante UD (home)<time datetime="2015-02-15">15 Feb 2015</time></th><td>−2.14</td><td>−0.040</td></tr>
+<tr id="match-266148"><th scope="row">Málaga (home)<time datetime="2015-02-21">21 Feb 2015</time></th><td>+1.69</td><td>−0.220</td></tr>
+<tr id="match-267343"><th scope="row">Granada (away)<time datetime="2015-02-28">28 Feb 2015</time></th><td>+0.09</td><td>−0.232</td></tr>
+<tr id="match-266916"><th scope="row">Rayo Vallecano (home)<time datetime="2015-03-08">8 Mar 2015</time></th><td>−1.09</td><td>+0.282</td></tr>
+<tr id="match-266967"><th scope="row">Eibar (away)<time datetime="2015-03-14">14 Mar 2015</time></th><td>+6.77</td><td>+0.033</td></tr>
+<tr id="match-267183"><th scope="row">Real Madrid (home)<time datetime="2015-03-22">22 Mar 2015</time></th><td>+0.26</td><td>+0.047</td></tr>
+<tr id="match-266929"><th scope="row">Celta Vigo (away)<time datetime="2015-04-05">5 Apr 2015</time></th><td>−1.76</td><td>−0.205</td></tr>
+<tr id="match-267400"><th scope="row">Almería (home)<time datetime="2015-04-08">8 Apr 2015</time></th><td>−2.22</td><td>−0.250</td></tr>
+<tr id="match-266142"><th scope="row">Sevilla (away)<time datetime="2015-04-11">11 Apr 2015</time></th><td>−0.49</td><td>−0.149</td></tr>
+<tr id="match-266525"><th scope="row">Valencia (home)<time datetime="2015-04-18">18 Apr 2015</time></th><td>+3.91</td><td>+0.165</td></tr>
+<tr id="match-266531"><th scope="row">Espanyol (away)<time datetime="2015-04-25">25 Apr 2015</time></th><td>+1.13</td><td>+0.095</td></tr>
+<tr id="match-265963"><th scope="row">Getafe (home)<time datetime="2015-04-28">28 Apr 2015</time></th><td>−3.08</td><td>−0.004</td></tr>
+<tr id="match-265866"><th scope="row">Córdoba CF (away)<time datetime="2015-05-02">2 May 2015</time></th><td>−0.12</td><td>+0.053</td></tr>
+<tr id="match-266045"><th scope="row">Real Sociedad (home)<time datetime="2015-05-09">9 May 2015</time></th><td>−4.05</td><td>−0.227</td></tr>
+<tr id="match-266631"><th scope="row">Atlético Madrid (away)<time datetime="2015-05-17">17 May 2015</time></th><td>+2.28</td><td>+0.116</td></tr>
+<tr id="match-267197"><th scope="row">RC Deportivo La Coruña (home)<time datetime="2015-05-23">23 May 2015</time></th><td>−0.60</td><td>−0.213</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2015/16 <span>· 29 matches</span></summary>
+<table class="numbers">
+<caption>2015/16 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-266236"><th scope="row">Athletic Club (away)<time datetime="2015-08-23">23 Aug 2015</time></th><td>+3.06</td><td>−0.177</td></tr>
+<tr id="match-267422"><th scope="row">Málaga (home)<time datetime="2015-08-29">29 Aug 2015</time></th><td>+3.78</td><td>−0.265</td></tr>
+<tr id="match-266490"><th scope="row">Levante UD (home)<time datetime="2015-09-20">20 Sep 2015</time></th><td>+1.87</td><td>+0.038</td></tr>
+<tr id="match-266467"><th scope="row">Celta Vigo (away)<time datetime="2015-09-23">23 Sep 2015</time></th><td>+3.47</td><td>+0.316</td></tr>
+<tr id="match-266885"><th scope="row">Real Sociedad (home)<time datetime="2015-11-28">28 Nov 2015</time></th><td>+0.82</td><td>−0.272</td></tr>
+<tr id="match-267274"><th scope="row">Valencia (away)<time datetime="2015-12-05">5 Dec 2015</time></th><td>+2.16</td><td>−0.196</td></tr>
+<tr id="match-266961"><th scope="row">RC Deportivo La Coruña (home)<time datetime="2015-12-12">12 Dec 2015</time></th><td>+6.47</td><td>−0.116</td></tr>
+<tr id="match-267327"><th scope="row">Real Betis (home)<time datetime="2015-12-30">30 Dec 2015</time></th><td>−2.89</td><td>−0.272</td></tr>
+<tr id="match-266670"><th scope="row">Espanyol (away)<time datetime="2016-01-02">2 Jan 2016</time></th><td>+2.34</td><td>−0.266</td></tr>
+<tr id="match-266620"><th scope="row">Granada (home)<time datetime="2016-01-09">9 Jan 2016</time></th><td>−1.94</td><td>−0.284</td></tr>
+<tr id="match-265894"><th scope="row">Málaga (away)<time datetime="2016-01-23">23 Jan 2016</time></th><td>−2.59</td><td>−0.162</td></tr>
+<tr id="match-267576"><th scope="row">Atlético Madrid (home)<time datetime="2016-01-30">30 Jan 2016</time></th><td>+2.32</td><td>−0.182</td></tr>
+<tr id="match-266160"><th scope="row">Levante UD (away)<time datetime="2016-02-07">7 Feb 2016</time></th><td>−4.58</td><td>+0.111</td></tr>
+<tr id="match-266254"><th scope="row">Celta Vigo (home)<time datetime="2016-02-14">14 Feb 2016</time></th><td>+3.11</td><td>+0.182</td></tr>
+<tr id="match-266815"><th scope="row">Sporting Gijón (away)<time datetime="2016-02-17">17 Feb 2016</time></th><td>−1.67</td><td>+0.088</td></tr>
+<tr id="match-267273"><th scope="row">Las Palmas (away)<time datetime="2016-02-20">20 Feb 2016</time></th><td>−4.48</td><td>−0.262</td></tr>
+<tr id="match-265839"><th scope="row">Sevilla (home)<time datetime="2016-02-28">28 Feb 2016</time></th><td>−1.85</td><td>+0.025</td></tr>
+<tr id="match-266653"><th scope="row">Rayo Vallecano (away)<time datetime="2016-03-03">3 Mar 2016</time></th><td>−1.56</td><td>+0.038</td></tr>
+<tr id="match-266056"><th scope="row">Eibar (away)<time datetime="2016-03-06">6 Mar 2016</time></th><td>+1.38</td><td>−0.209</td></tr>
+<tr id="match-266498"><th scope="row">Getafe (home)<time datetime="2016-03-12">12 Mar 2016</time></th><td>+5.84</td><td>+0.625</td></tr>
+<tr id="match-266106"><th scope="row">Villarreal (away)<time datetime="2016-03-20">20 Mar 2016</time></th><td>−1.52</td><td>−0.074</td></tr>
+<tr id="match-267533"><th scope="row">Real Madrid (home)<time datetime="2016-04-02">2 Apr 2016</time></th><td>−3.47</td><td>−0.175</td></tr>
+<tr id="match-266664"><th scope="row">Real Sociedad (away)<time datetime="2016-04-09">9 Apr 2016</time></th><td>−3.50</td><td>−0.260</td></tr>
+<tr id="match-266557"><th scope="row">Valencia (home)<time datetime="2016-04-17">17 Apr 2016</time></th><td>−1.02</td><td>−0.282</td></tr>
+<tr id="match-266310"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2016-04-20">20 Apr 2016</time></th><td>−2.48</td><td>+0.640</td></tr>
+<tr id="match-265944"><th scope="row">Sporting Gijón (home)<time datetime="2016-04-23">23 Apr 2016</time></th><td>+1.98</td><td>+0.195</td></tr>
+<tr id="match-266986"><th scope="row">Real Betis (away)<time datetime="2016-04-30">30 Apr 2016</time></th><td>−1.61</td><td>+1.231</td></tr>
+<tr id="match-265958"><th scope="row">Espanyol (home)<time datetime="2016-05-08">8 May 2016</time></th><td>−2.91</td><td>+0.263</td></tr>
+<tr id="match-267506"><th scope="row">Granada (away)<time datetime="2016-05-14">14 May 2016</time></th><td>−0.72</td><td>−0.247</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2016/17 <span>· 31 matches</span></summary>
+<table class="numbers">
+<caption>2016/17 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-267670"><th scope="row">Real Betis (home)<time datetime="2016-08-20">20 Aug 2016</time></th><td>+4.94</td><td>+1.000</td></tr>
+<tr id="match-266892"><th scope="row">Athletic Club (away)<time datetime="2016-08-28">28 Aug 2016</time></th><td>+0.65</td><td>+0.227</td></tr>
+<tr id="match-267212"><th scope="row">Leganés (away)<time datetime="2016-09-17">17 Sep 2016</time></th><td>−1.46</td><td>+0.504</td></tr>
+<tr id="match-266033"><th scope="row">Valencia (away)<time datetime="2016-10-22">22 Oct 2016</time></th><td>+1.20</td><td>−0.107</td></tr>
+<tr id="match-267058"><th scope="row">Granada (home)<time datetime="2016-10-29">29 Oct 2016</time></th><td>−1.02</td><td>−0.342</td></tr>
+<tr id="match-266989"><th scope="row">Sevilla (away)<time datetime="2016-11-06">6 Nov 2016</time></th><td>+1.75</td><td>+0.134</td></tr>
+<tr id="match-266191"><th scope="row">Real Sociedad (away)<time datetime="2016-11-27">27 Nov 2016</time></th><td>+3.42</td><td>−0.241</td></tr>
+<tr id="match-267076"><th scope="row">Real Madrid (home)<time datetime="2016-12-03">3 Dec 2016</time></th><td>+0.60</td><td>−0.075</td></tr>
+<tr id="match-266357"><th scope="row">Osasuna (away)<time datetime="2016-12-10">10 Dec 2016</time></th><td>+1.22</td><td>−0.065</td></tr>
+<tr id="match-266528"><th scope="row">Espanyol (home)<time datetime="2016-12-18">18 Dec 2016</time></th><td>+2.90</td><td>−0.017</td></tr>
+<tr id="match-266477"><th scope="row">Villarreal (away)<time datetime="2017-01-08">8 Jan 2017</time></th><td>−0.32</td><td>0.000</td></tr>
+<tr id="match-267395"><th scope="row">Las Palmas (home)<time datetime="2017-01-14">14 Jan 2017</time></th><td>−1.77</td><td>+0.355</td></tr>
+<tr id="match-266731"><th scope="row">Eibar (away)<time datetime="2017-01-22">22 Jan 2017</time></th><td>+2.46</td><td>−0.154</td></tr>
+<tr id="match-266516"><th scope="row">Real Betis (away)<time datetime="2017-01-29">29 Jan 2017</time></th><td>−1.51</td><td>+0.028</td></tr>
+<tr id="match-266874"><th scope="row">Athletic Club (home)<time datetime="2017-02-04">4 Feb 2017</time></th><td>+0.28</td><td>−0.164</td></tr>
+<tr id="match-266273"><th scope="row">Deportivo Alavés (away)<time datetime="2017-02-11">11 Feb 2017</time></th><td>+0.60</td><td>−0.263</td></tr>
+<tr id="match-267596"><th scope="row">Leganés (home)<time datetime="2017-02-19">19 Feb 2017</time></th><td>−1.02</td><td>−0.234</td></tr>
+<tr id="match-267464"><th scope="row">Atlético Madrid (away)<time datetime="2017-02-26">26 Feb 2017</time></th><td>−4.01</td><td>−0.211</td></tr>
+<tr id="match-265952"><th scope="row">Sporting Gijón (home)<time datetime="2017-03-01">1 Mar 2017</time></th><td>−4.29</td><td>+0.148</td></tr>
+<tr id="match-266299"><th scope="row">Celta Vigo (home)<time datetime="2017-03-04">4 Mar 2017</time></th><td>−1.79</td><td>+0.182</td></tr>
+<tr id="match-267660"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2017-03-12">12 Mar 2017</time></th><td>−2.48</td><td>−0.254</td></tr>
+<tr id="match-266440"><th scope="row">Valencia (home)<time datetime="2017-03-19">19 Mar 2017</time></th><td>+2.11</td><td>+0.142</td></tr>
+<tr id="match-266280"><th scope="row">Sevilla (home)<time datetime="2017-04-05">5 Apr 2017</time></th><td>−1.47</td><td>−0.233</td></tr>
+<tr id="match-267590"><th scope="row">Málaga (away)<time datetime="2017-04-08">8 Apr 2017</time></th><td>+1.38</td><td>−0.284</td></tr>
+<tr id="match-267373"><th scope="row">Real Sociedad (home)<time datetime="2017-04-15">15 Apr 2017</time></th><td>−1.66</td><td>+0.310</td></tr>
+<tr id="match-267569"><th scope="row">Real Madrid (away)<time datetime="2017-04-23">23 Apr 2017</time></th><td>+1.88</td><td>−0.180</td></tr>
+<tr id="match-267101"><th scope="row">Osasuna (home)<time datetime="2017-04-26">26 Apr 2017</time></th><td>−4.40</td><td>−0.338</td></tr>
+<tr id="match-267077"><th scope="row">Espanyol (away)<time datetime="2017-04-29">29 Apr 2017</time></th><td>+4.51</td><td>−0.132</td></tr>
+<tr id="match-266952"><th scope="row">Villarreal (home)<time datetime="2017-05-06">6 May 2017</time></th><td>−4.47</td><td>+0.032</td></tr>
+<tr id="match-267039"><th scope="row">Las Palmas (away)<time datetime="2017-05-14">14 May 2017</time></th><td>−3.39</td><td>−0.291</td></tr>
+<tr id="match-267432"><th scope="row">Eibar (home)<time datetime="2017-05-21">21 May 2017</time></th><td>+2.19</td><td>+0.433</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2017/18 <span>· 32 matches</span></summary>
+<table class="numbers">
+<caption>2017/18 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-9575"><th scope="row">Real Betis (home)<time datetime="2017-08-20">20 Aug 2017</time></th><td>+1.84</td><td>−0.161</td></tr>
+<tr id="match-9581"><th scope="row">Deportivo Alavés (away)<time datetime="2017-08-26">26 Aug 2017</time></th><td>+1.00</td><td>−0.158</td></tr>
+<tr id="match-9592"><th scope="row">Espanyol (home)<time datetime="2017-09-09">9 Sep 2017</time></th><td>+2.68</td><td>−0.196</td></tr>
+<tr id="match-9602"><th scope="row">Getafe (away)<time datetime="2017-09-16">16 Sep 2017</time></th><td>+1.06</td><td>−0.085</td></tr>
+<tr id="match-9609"><th scope="row">Eibar (home)<time datetime="2017-09-19">19 Sep 2017</time></th><td>−0.15</td><td>−0.275</td></tr>
+<tr id="match-9620"><th scope="row">Girona (away)<time datetime="2017-09-23">23 Sep 2017</time></th><td>−2.72</td><td>−0.264</td></tr>
+<tr id="match-9636"><th scope="row">Las Palmas (home)<time datetime="2017-10-01">1 Oct 2017</time></th><td>+6.40</td><td>−0.113</td></tr>
+<tr id="match-9642"><th scope="row">Atlético Madrid (away)<time datetime="2017-10-14">14 Oct 2017</time></th><td>+3.26</td><td>−0.025</td></tr>
+<tr id="match-9650"><th scope="row">Málaga (home)<time datetime="2017-10-21">21 Oct 2017</time></th><td>+1.44</td><td>−0.242</td></tr>
+<tr id="match-9661"><th scope="row">Athletic Club (away)<time datetime="2017-10-28">28 Oct 2017</time></th><td>+1.04</td><td>+0.006</td></tr>
+<tr id="match-9673"><th scope="row">Sevilla (home)<time datetime="2017-11-04">4 Nov 2017</time></th><td>−2.08</td><td>−0.158</td></tr>
+<tr id="match-9682"><th scope="row">Leganés (away)<time datetime="2017-11-18">18 Nov 2017</time></th><td>−1.80</td><td>−0.139</td></tr>
+<tr id="match-9695"><th scope="row">Valencia (away)<time datetime="2017-11-26">26 Nov 2017</time></th><td>−1.59</td><td>−0.213</td></tr>
+<tr id="match-9700"><th scope="row">Celta Vigo (home)<time datetime="2017-12-02">2 Dec 2017</time></th><td>+0.53</td><td>+0.045</td></tr>
+<tr id="match-9717"><th scope="row">Villarreal (away)<time datetime="2017-12-10">10 Dec 2017</time></th><td>+3.14</td><td>−0.064</td></tr>
+<tr id="match-9726"><th scope="row">RC Deportivo La Coruña (home)<time datetime="2017-12-17">17 Dec 2017</time></th><td>−0.37</td><td>−0.321</td></tr>
+<tr id="match-9736"><th scope="row">Real Madrid (away)<time datetime="2017-12-23">23 Dec 2017</time></th><td>−0.61</td><td>+1.014</td></tr>
+<tr id="match-9742"><th scope="row">Levante UD (home)<time datetime="2018-01-07">7 Jan 2018</time></th><td>+0.60</td><td>+0.755</td></tr>
+<tr id="match-9754"><th scope="row">Real Sociedad (away)<time datetime="2018-01-14">14 Jan 2018</time></th><td>−0.81</td><td>−0.220</td></tr>
+<tr id="match-9765"><th scope="row">Real Betis (away)<time datetime="2018-01-21">21 Jan 2018</time></th><td>+3.09</td><td>+0.119</td></tr>
+<tr id="match-9774"><th scope="row">Deportivo Alavés (home)<time datetime="2018-01-28">28 Jan 2018</time></th><td>−1.22</td><td>−0.001</td></tr>
+<tr id="match-9794"><th scope="row">Getafe (home)<time datetime="2018-02-11">11 Feb 2018</time></th><td>−4.98</td><td>−0.218</td></tr>
+<tr id="match-9799"><th scope="row">Eibar (away)<time datetime="2018-02-17">17 Feb 2018</time></th><td>−3.68</td><td>+0.809</td></tr>
+<tr id="match-9811"><th scope="row">Girona (home)<time datetime="2018-02-24">24 Feb 2018</time></th><td>+1.76</td><td>−0.047</td></tr>
+<tr id="match-9827"><th scope="row">Las Palmas (away)<time datetime="2018-03-01">1 Mar 2018</time></th><td>−2.12</td><td>+0.162</td></tr>
+<tr id="match-9837"><th scope="row">Atlético Madrid (home)<time datetime="2018-03-04">4 Mar 2018</time></th><td>−0.93</td><td>−0.033</td></tr>
+<tr id="match-9855"><th scope="row">Athletic Club (home)<time datetime="2018-03-18">18 Mar 2018</time></th><td>−0.19</td><td>−0.207</td></tr>
+<tr id="match-9870"><th scope="row">Leganés (home)<time datetime="2018-04-07">7 Apr 2018</time></th><td>+0.70</td><td>+0.356</td></tr>
+<tr id="match-9880"><th scope="row">Valencia (home)<time datetime="2018-04-14">14 Apr 2018</time></th><td>−2.92</td><td>+0.198</td></tr>
+<tr id="match-9912"><th scope="row">RC Deportivo La Coruña (away)<time datetime="2018-04-29">29 Apr 2018</time></th><td>+1.01</td><td>+0.015</td></tr>
+<tr id="match-9924"><th scope="row">Real Madrid (home)<time datetime="2018-05-06">6 May 2018</time></th><td>−2.03</td><td>−0.110</td></tr>
+<tr id="match-9928"><th scope="row">Villarreal (home)<time datetime="2018-05-09">9 May 2018</time></th><td>−1.10</td><td>−0.254</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2018/19 <span>· 28 matches</span></summary>
+<table class="numbers">
+<caption>2018/19 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-15946"><th scope="row">Deportivo Alavés (home)<time datetime="2018-08-18">18 Aug 2018</time></th><td>−0.20</td><td>+0.225</td></tr>
+<tr id="match-15956"><th scope="row">Real Valladolid (away)<time datetime="2018-08-25">25 Aug 2018</time></th><td>−1.91</td><td>−0.212</td></tr>
+<tr id="match-15973"><th scope="row">Huesca (home)<time datetime="2018-09-02">2 Sep 2018</time></th><td>−2.32</td><td>+0.176</td></tr>
+<tr id="match-15978"><th scope="row">Real Sociedad (away)<time datetime="2018-09-15">15 Sep 2018</time></th><td>+2.01</td><td>−0.217</td></tr>
+<tr id="match-15986"><th scope="row">Girona (home)<time datetime="2018-09-23">23 Sep 2018</time></th><td>−0.47</td><td>−0.192</td></tr>
+<tr id="match-15998"><th scope="row">Leganés (away)<time datetime="2018-09-26">26 Sep 2018</time></th><td>+2.92</td><td>−0.206</td></tr>
+<tr id="match-16023"><th scope="row">Valencia (away)<time datetime="2018-10-07">7 Oct 2018</time></th><td>−0.77</td><td>−0.186</td></tr>
+<tr id="match-16056"><th scope="row">Real Betis (home)<time datetime="2018-11-11">11 Nov 2018</time></th><td>+0.56</td><td>−0.177</td></tr>
+<tr id="match-16073"><th scope="row">Atlético Madrid (away)<time datetime="2018-11-24">24 Nov 2018</time></th><td>+6.80</td><td>−0.139</td></tr>
+<tr id="match-16079"><th scope="row">Villarreal (home)<time datetime="2018-12-02">2 Dec 2018</time></th><td>−4.15</td><td>+0.092</td></tr>
+<tr id="match-16086"><th scope="row">Espanyol (away)<time datetime="2018-12-08">8 Dec 2018</time></th><td>+2.81</td><td>+0.324</td></tr>
+<tr id="match-16095"><th scope="row">Levante UD (away)<time datetime="2018-12-16">16 Dec 2018</time></th><td>−2.81</td><td>+1.158</td></tr>
+<tr id="match-16109"><th scope="row">Celta Vigo (home)<time datetime="2018-12-22">22 Dec 2018</time></th><td>−0.46</td><td>−0.249</td></tr>
+<tr id="match-16120"><th scope="row">Getafe (away)<time datetime="2019-01-06">6 Jan 2019</time></th><td>+0.21</td><td>−0.200</td></tr>
+<tr id="match-16131"><th scope="row">Eibar (home)<time datetime="2019-01-13">13 Jan 2019</time></th><td>−1.23</td><td>−0.253</td></tr>
+<tr id="match-16149"><th scope="row">Girona (away)<time datetime="2019-01-27">27 Jan 2019</time></th><td>−0.04</td><td>+0.381</td></tr>
+<tr id="match-16157"><th scope="row">Valencia (home)<time datetime="2019-02-02">2 Feb 2019</time></th><td>−1.09</td><td>−0.152</td></tr>
+<tr id="match-16173"><th scope="row">Athletic Club (away)<time datetime="2019-02-10">10 Feb 2019</time></th><td>−2.78</td><td>−0.100</td></tr>
+<tr id="match-16182"><th scope="row">Real Valladolid (home)<time datetime="2019-02-16">16 Feb 2019</time></th><td>−1.30</td><td>+0.472</td></tr>
+<tr id="match-16190"><th scope="row">Sevilla (away)<time datetime="2019-02-23">23 Feb 2019</time></th><td>−0.78</td><td>+0.023</td></tr>
+<tr id="match-16196"><th scope="row">Real Madrid (away)<time datetime="2019-03-02">2 Mar 2019</time></th><td>+1.17</td><td>−0.097</td></tr>
+<tr id="match-16205"><th scope="row">Rayo Vallecano (home)<time datetime="2019-03-09">9 Mar 2019</time></th><td>+0.58</td><td>−0.122</td></tr>
+<tr id="match-16215"><th scope="row">Real Betis (away)<time datetime="2019-03-17">17 Mar 2019</time></th><td>−2.81</td><td>+0.189</td></tr>
+<tr id="match-16231"><th scope="row">Espanyol (home)<time datetime="2019-03-30">30 Mar 2019</time></th><td>+2.48</td><td>−0.264</td></tr>
+<tr id="match-16248"><th scope="row">Atlético Madrid (home)<time datetime="2019-04-06">6 Apr 2019</time></th><td>+2.77</td><td>+0.434</td></tr>
+<tr id="match-16265"><th scope="row">Real Sociedad (home)<time datetime="2019-04-20">20 Apr 2019</time></th><td>+0.68</td><td>−0.196</td></tr>
+<tr id="match-16306"><th scope="row">Getafe (home)<time datetime="2019-05-12">12 May 2019</time></th><td>+0.72</td><td>−0.210</td></tr>
+<tr id="match-16317"><th scope="row">Eibar (away)<time datetime="2019-05-19">19 May 2019</time></th><td>−0.89</td><td>−0.267</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2019/20 <span>· 31 matches</span></summary>
+<table class="numbers">
+<caption>2019/20 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-303473"><th scope="row">Sevilla (home)<time datetime="2019-10-06">6 Oct 2019</time></th><td>+1.30</td><td>−0.049</td></tr>
+<tr id="match-303700"><th scope="row">Eibar (away)<time datetime="2019-10-19">19 Oct 2019</time></th><td>−1.42</td><td>+0.281</td></tr>
+<tr id="match-303600"><th scope="row">Real Valladolid (home)<time datetime="2019-10-29">29 Oct 2019</time></th><td>+2.10</td><td>+0.388</td></tr>
+<tr id="match-303504"><th scope="row">Levante UD (away)<time datetime="2019-11-02">2 Nov 2019</time></th><td>−4.31</td><td>−0.023</td></tr>
+<tr id="match-303487"><th scope="row">Celta Vigo (home)<time datetime="2019-11-09">9 Nov 2019</time></th><td>−3.78</td><td>+0.087</td></tr>
+<tr id="match-303715"><th scope="row">Leganés (away)<time datetime="2019-11-23">23 Nov 2019</time></th><td>+0.39</td><td>−0.022</td></tr>
+<tr id="match-303524"><th scope="row">Atlético Madrid (away)<time datetime="2019-12-01">1 Dec 2019</time></th><td>+2.62</td><td>−0.223</td></tr>
+<tr id="match-303451"><th scope="row">Mallorca (home)<time datetime="2019-12-07">7 Dec 2019</time></th><td>+2.90</td><td>+0.184</td></tr>
+<tr id="match-303664"><th scope="row">Real Sociedad (away)<time datetime="2019-12-14">14 Dec 2019</time></th><td>+0.58</td><td>+0.518</td></tr>
+<tr id="match-303596"><th scope="row">Real Madrid (home)<time datetime="2019-12-18">18 Dec 2019</time></th><td>+2.27</td><td>+0.041</td></tr>
+<tr id="match-303517"><th scope="row">Deportivo Alavés (home)<time datetime="2019-12-21">21 Dec 2019</time></th><td>−0.01</td><td>−0.297</td></tr>
+<tr id="match-303652"><th scope="row">Espanyol (away)<time datetime="2020-01-04">4 Jan 2020</time></th><td>+0.19</td><td>−0.032</td></tr>
+<tr id="match-303610"><th scope="row">Granada (home)<time datetime="2020-01-19">19 Jan 2020</time></th><td>−1.67</td><td>−0.205</td></tr>
+<tr id="match-303400"><th scope="row">Valencia (away)<time datetime="2020-01-25">25 Jan 2020</time></th><td>−1.46</td><td>−0.167</td></tr>
+<tr id="match-303682"><th scope="row">Levante UD (home)<time datetime="2020-02-02">2 Feb 2020</time></th><td>+3.95</td><td>+0.561</td></tr>
+<tr id="match-303707"><th scope="row">Real Betis (away)<time datetime="2020-02-09">9 Feb 2020</time></th><td>−2.51</td><td>+0.092</td></tr>
+<tr id="match-303377"><th scope="row">Getafe (home)<time datetime="2020-02-15">15 Feb 2020</time></th><td>−0.90</td><td>−0.266</td></tr>
+<tr id="match-303731"><th scope="row">Eibar (home)<time datetime="2020-02-22">22 Feb 2020</time></th><td>−2.71</td><td>−0.291</td></tr>
+<tr id="match-303470"><th scope="row">Real Madrid (away)<time datetime="2020-03-01">1 Mar 2020</time></th><td>−4.90</td><td>−0.194</td></tr>
+<tr id="match-303479"><th scope="row">Real Sociedad (home)<time datetime="2020-03-07">7 Mar 2020</time></th><td>+3.76</td><td>−0.148</td></tr>
+<tr id="match-303548"><th scope="row">Mallorca (away)<time datetime="2020-06-13">13 Jun 2020</time></th><td>−0.82</td><td>+0.535</td></tr>
+<tr id="match-303532"><th scope="row">Leganés (home)<time datetime="2020-06-16">16 Jun 2020</time></th><td>−1.16</td><td>−0.304</td></tr>
+<tr id="match-303674"><th scope="row">Sevilla (away)<time datetime="2020-06-19">19 Jun 2020</time></th><td>+0.36</td><td>−0.164</td></tr>
+<tr id="match-303493"><th scope="row">Athletic Club (home)<time datetime="2020-06-23">23 Jun 2020</time></th><td>+4.57</td><td>+0.047</td></tr>
+<tr id="match-303516"><th scope="row">Celta Vigo (away)<time datetime="2020-06-27">27 Jun 2020</time></th><td>−1.65</td><td>+0.153</td></tr>
+<tr id="match-303696"><th scope="row">Atlético Madrid (home)<time datetime="2020-06-30">30 Jun 2020</time></th><td>+0.12</td><td>−0.235</td></tr>
+<tr id="match-303725"><th scope="row">Villarreal (away)<time datetime="2020-07-05">5 Jul 2020</time></th><td>−1.45</td><td>+0.468</td></tr>
+<tr id="match-303615"><th scope="row">Espanyol (home)<time datetime="2020-07-08">8 Jul 2020</time></th><td>−2.16</td><td>−0.329</td></tr>
+<tr id="match-303680"><th scope="row">Real Valladolid (away)<time datetime="2020-07-11">11 Jul 2020</time></th><td>+2.04</td><td>−0.160</td></tr>
+<tr id="match-303634"><th scope="row">Osasuna (home)<time datetime="2020-07-16">16 Jul 2020</time></th><td>+1.39</td><td>−0.078</td></tr>
+<tr id="match-303421"><th scope="row">Deportivo Alavés (away)<time datetime="2020-07-19">19 Jul 2020</time></th><td>+2.18</td><td>−0.136</td></tr>
+</tbody></table>
+</details>
+<details class="season">
+<summary>2020/21 <span>· 33 matches</span></summary>
+<table class="numbers">
+<caption>2020/21 · Differences from expected per 90 minutes</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">Dribbles</th><th scope="col">Creation (xG)</th></tr></thead>
+<tbody>
+<tr id="match-3773593"><th scope="row">Villarreal (home)<time datetime="2020-09-27">27 Sep 2020</time></th><td>−1.34</td><td>−0.102</td></tr>
+<tr id="match-3773466"><th scope="row">Celta Vigo (away)<time datetime="2020-10-01">1 Oct 2020</time></th><td>+0.60</td><td>+0.054</td></tr>
+<tr id="match-3773672"><th scope="row">Sevilla (home)<time datetime="2020-10-04">4 Oct 2020</time></th><td>−2.15</td><td>−0.008</td></tr>
+<tr id="match-3773587"><th scope="row">Getafe (away)<time datetime="2020-10-17">17 Oct 2020</time></th><td>−1.29</td><td>−0.139</td></tr>
+<tr id="match-3773585"><th scope="row">Real Madrid (home)<time datetime="2020-10-24">24 Oct 2020</time></th><td>−0.31</td><td>−0.029</td></tr>
+<tr id="match-3773386"><th scope="row">Deportivo Alavés (away)<time datetime="2020-10-31">31 Oct 2020</time></th><td>+6.15</td><td>−0.103</td></tr>
+<tr id="match-3773656"><th scope="row">Atlético Madrid (away)<time datetime="2020-11-21">21 Nov 2020</time></th><td>+0.95</td><td>−0.024</td></tr>
+<tr id="match-3773547"><th scope="row">Osasuna (home)<time datetime="2020-11-29">29 Nov 2020</time></th><td>−1.51</td><td>+0.002</td></tr>
+<tr id="match-3773428"><th scope="row">Cádiz (away)<time datetime="2020-12-05">5 Dec 2020</time></th><td>+2.37</td><td>−0.003</td></tr>
+<tr id="match-3773660"><th scope="row">Levante UD (home)<time datetime="2020-12-13">13 Dec 2020</time></th><td>−4.38</td><td>−0.140</td></tr>
+<tr id="match-3773523"><th scope="row">Real Sociedad (home)<time datetime="2020-12-16">16 Dec 2020</time></th><td>−0.42</td><td>−0.058</td></tr>
+<tr id="match-3773377"><th scope="row">Valencia (home)<time datetime="2020-12-19">19 Dec 2020</time></th><td>−1.67</td><td>−0.059</td></tr>
+<tr id="match-3773571"><th scope="row">Real Valladolid (away)<time datetime="2020-12-22">22 Dec 2020</time></th><td>+0.64</td><td>−0.147</td></tr>
+<tr id="match-3773552"><th scope="row">Huesca (away)<time datetime="2021-01-03">3 Jan 2021</time></th><td>+1.78</td><td>+0.130</td></tr>
+<tr id="match-3764661"><th scope="row">Athletic Club (away)<time datetime="2021-01-06">6 Jan 2021</time></th><td>−0.19</td><td>−0.089</td></tr>
+<tr id="match-3773565"><th scope="row">Granada (away)<time datetime="2021-01-09">9 Jan 2021</time></th><td>−3.99</td><td>−0.122</td></tr>
+<tr id="match-3773403"><th scope="row">Athletic Club (home)<time datetime="2021-01-31">31 Jan 2021</time></th><td>+3.34</td><td>+0.126</td></tr>
+<tr id="match-3773526"><th scope="row">Deportivo Alavés (home)<time datetime="2021-02-13">13 Feb 2021</time></th><td>−3.43</td><td>+0.356</td></tr>
+<tr id="match-3773415"><th scope="row">Cádiz (home)<time datetime="2021-02-21">21 Feb 2021</time></th><td>−2.53</td><td>−0.095</td></tr>
+<tr id="match-3764440"><th scope="row">Elche (home)<time datetime="2021-02-24">24 Feb 2021</time></th><td>−1.54</td><td>+0.335</td></tr>
+<tr id="match-3773625"><th scope="row">Sevilla (away)<time datetime="2021-02-27">27 Feb 2021</time></th><td>−1.79</td><td>+0.123</td></tr>
+<tr id="match-3773665"><th scope="row">Osasuna (away)<time datetime="2021-03-06">6 Mar 2021</time></th><td>+0.81</td><td>+0.381</td></tr>
+<tr id="match-3773369"><th scope="row">Huesca (home)<time datetime="2021-03-15">15 Mar 2021</time></th><td>+1.16</td><td>−0.152</td></tr>
+<tr id="match-3773597"><th scope="row">Real Sociedad (away)<time datetime="2021-03-21">21 Mar 2021</time></th><td>+2.79</td><td>−0.082</td></tr>
+<tr id="match-3773474"><th scope="row">Real Valladolid (home)<time datetime="2021-04-05">5 Apr 2021</time></th><td>−0.71</td><td>−0.047</td></tr>
+<tr id="match-3773497"><th scope="row">Real Madrid (away)<time datetime="2021-04-10">10 Apr 2021</time></th><td>+2.86</td><td>+0.296</td></tr>
+<tr id="match-3773661"><th scope="row">Getafe (home)<time datetime="2021-04-22">22 Apr 2021</time></th><td>−2.51</td><td>−0.150</td></tr>
+<tr id="match-3773689"><th scope="row">Villarreal (away)<time datetime="2021-04-25">25 Apr 2021</time></th><td>+0.85</td><td>−0.091</td></tr>
+<tr id="match-3773586"><th scope="row">Granada (home)<time datetime="2021-04-29">29 Apr 2021</time></th><td>+0.41</td><td>−0.093</td></tr>
+<tr id="match-3773695"><th scope="row">Valencia (away)<time datetime="2021-05-02">2 May 2021</time></th><td>−0.17</td><td>−0.124</td></tr>
+<tr id="match-3773372"><th scope="row">Atlético Madrid (home)<time datetime="2021-05-08">8 May 2021</time></th><td>−1.18</td><td>−0.052</td></tr>
+<tr id="match-3773387"><th scope="row">Levante UD (away)<time datetime="2021-05-11">11 May 2021</time></th><td>−0.22</td><td>−0.007</td></tr>
+<tr id="match-3773457"><th scope="row">Celta Vigo (home)<time datetime="2021-05-16">16 May 2021</time></th><td>+5.34</td><td>+0.107</td></tr>
+</tbody></table>
+</details>
+<!-- END matches -->
+<h2 id="season-checks">What changed when I left out each season?</h2>
+<p>With all 442 starts, my estimate was +1.79% (95% interval −4.45% to +8.34%). Each row below leaves out one season and fits the model again to the remaining matches. The percentages are of his average chance creation in those matches, for two extra completed dribbles per 90.</p>
+<p>Only the run without 2009/10 took the interval outside the <a href="/#methods">±10% range I chose</a>. That made the verdict “can’t tell” for that run. As in the main comparison, this only shows what happened together.</p>
+<table class="numbers" id="checks">
+<caption>Estimate and ends of the 95% interval with one season left out</caption>
+<thead><tr><th scope="col">Left out</th><th scope="col">Estimate</th><th scope="col">Low</th><th scope="col">High</th></tr></thead>
+<tbody>
+<!-- BEGIN checks -->
+<tr><th scope="row">2006/07</th><td>+2.53%</td><td>−4.04%</td><td>+9.16%</td></tr>
+<tr><th scope="row">2007/08</th><td>+1.11%</td><td>−5.90%</td><td>+8.07%</td></tr>
+<tr><th scope="row">2008/09</th><td>+0.55%</td><td>−6.09%</td><td>+7.23%</td></tr>
+<tr><th scope="row">2009/10</th><td>+3.72%</td><td>−3.30%</td><td>+10.98%</td></tr>
+<tr><th scope="row">2010/11</th><td>+1.80%</td><td>−5.06%</td><td>+8.63%</td></tr>
+<tr><th scope="row">2011/12</th><td>+1.20%</td><td>−5.64%</td><td>+8.25%</td></tr>
+<tr><th scope="row">2012/13</th><td>+1.37%</td><td>−4.94%</td><td>+8.06%</td></tr>
+<tr><th scope="row">2013/14</th><td>+2.03%</td><td>−4.52%</td><td>+8.75%</td></tr>
+<tr><th scope="row">2014/15</th><td>+2.37%</td><td>−4.32%</td><td>+9.23%</td></tr>
+<tr><th scope="row">2015/16</th><td>+1.63%</td><td>−4.83%</td><td>+8.18%</td></tr>
+<tr><th scope="row">2016/17</th><td>+0.71%</td><td>−5.58%</td><td>+7.26%</td></tr>
+<tr><th scope="row">2017/18</th><td>+2.47%</td><td>−3.98%</td><td>+9.15%</td></tr>
+<tr><th scope="row">2018/19</th><td>+3.00%</td><td>−3.28%</td><td>+9.60%</td></tr>
+<tr><th scope="row">2019/20</th><td>+1.10%</td><td>−5.41%</td><td>+7.89%</td></tr>
+<tr><th scope="row">2020/21</th><td>+1.49%</td><td>−4.70%</td><td>+7.95%</td></tr>
+<!-- END checks -->
+</tbody>
+</table>
+<h2 id="sources">Where the numbers came from</h2>
+<p>I used <a href="https://github.com/hudl/open-data/tree/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb">this version of StatsBomb Open Data</a> for the matches and <a href="https://football-data.co.uk/spainm.php">Football-Data.co.uk</a> for opponent strength. I checked the points totals against Wikipedia’s final league tables.</p>
+<p>See <a href="/#methods">the method and its limits</a>, <a href="https://github.com/shreyankarmacharya/FootballFanalystic#how-do-i-run-it">how to run the analysis</a> and <a href="https://github.com/shreyankarmacharya/FootballFanalystic/blob/main/results/results.json">the full results in JSON</a>.</p>
+</article>
+<footer><a href="https://github.com/shreyankarmacharya/FootballFanalystic">FootballFanalystic</a> · Match data from StatsBomb.<a href="https://github.com/hudl/open-data"><img src="https://raw.githubusercontent.com/hudl/open-data/4b73468fc5b0f1950f9f66fada70ad3a4f9327cb/img/SB%20-%20Icon%20Lockup%20-%20Colour%20positive.png" alt="StatsBomb" width="180" height="29" loading="lazy" fetchpriority="low" decoding="async"></a></footer>
+</main>
+</body>
+</html>

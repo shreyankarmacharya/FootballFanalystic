@@ -6,7 +6,7 @@
 
 - 442 matches: every start of at least 60 minutes in the 15 seasons from 2006/07 to 2020/21. These are the seasons with at least 20 starts.
 - The free data does not include every match. Only 2014/15 and 2015/16 have all 38.
-- In one match (ID 70284) the data shows him leaving at 67 minutes and then lists him again later. He is counted up to 67 minutes ([the correction](../manifests/exposure_overrides.csv)).
+- In one match (ID 70284) the data shows him leaving at 67 minutes and then lists him again later. He is counted up to 67 minutes ([the correction](https://github.com/shreyankarmacharya/FootballFanalystic/blob/main/manifests/exposure_overrides.csv)).
 
 ## What is measured in each match
 
