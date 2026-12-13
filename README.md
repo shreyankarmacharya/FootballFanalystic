@@ -2,7 +2,7 @@
 
 A look at Lionel Messi's league matches for Barcelona: on days he got past more players with the ball, did he also set up better chances for his teammates?
 
-**[Read the article](https://shreyankarmacharya.github.io/FootballFanalystic/)**
+**[Read the article](https://footballfanalystic.vercel.app/)**
 
 ## What was the answer?
 

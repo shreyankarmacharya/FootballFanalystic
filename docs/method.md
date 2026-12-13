@@ -33,7 +33,7 @@ The 10% line was chosen as the smallest change that would matter.
 
 ## Extra checks
 
-The comparison is repeated without match 70284, leaving out one season at a time, without the home and opponent adjustments, and with corners and free kicks included. The results are in [the article's methods section](https://shreyankarmacharya.github.io/FootballFanalystic/#methods).
+The comparison is repeated without match 70284, leaving out one season at a time, without the home and opponent adjustments, and with corners and free kicks included. The results are in [the article's methods section](https://footballfanalystic.vercel.app/#methods).
 
 ## Splitting the change in two
 
